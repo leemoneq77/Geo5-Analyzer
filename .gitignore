@@ -1,0 +1,39 @@
+# Zależności, kompilacja i pamięć podręczna
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Lokalne ustawienia i logi
+*.local
+*.log
+.DS_Store
+Thumbs.db
+
+# Zmienne środowiskowe i dane uwierzytelniające
+.env
+.env.*
+.envrc
+.npmrc
+secrets/
+credentials/
+.ssh/
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+credentials.*
+secrets.json
+secrets.*
+service-account*.json
+api-key*
+api_key*
+tokens.json
