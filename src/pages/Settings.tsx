@@ -10,9 +10,9 @@ export function Settings() {
           <span className="icon-tile"><Settings2 size={22} aria-hidden /></span>
           <h2 id="api-connection" className="text-xl font-semibold">Połączenie z usługą AI</h2>
         </div>
-        <dl className="mt-5 divide-y divide-slate-200">
-          <div className="flex justify-between gap-4 py-3"><dt>Tryb pracy</dt><dd className="font-medium text-slate-600">Demonstracyjny</dd></div>
-          <div className="flex justify-between gap-4 py-3"><dt>Połączenie API</dt><dd className="font-medium text-slate-600">Nieskonfigurowane</dd></div>
+        <dl className="mt-5 divide-y divide-border">
+          <div className="flex justify-between gap-4 py-3"><dt>Tryb pracy</dt><dd className="font-medium text-muted">Demonstracyjny</dd></div>
+          <div className="flex justify-between gap-4 py-3"><dt>Połączenie API</dt><dd className="font-medium text-muted">Nieskonfigurowane</dd></div>
         </dl>
       </section>
     </>

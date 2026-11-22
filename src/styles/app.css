@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-background: var(--forest-background);
+  --color-surface: var(--forest-surface);
+  --color-sidebar: var(--forest-sidebar);
+  --color-primary: var(--forest-primary);
+  --color-primary-hover: var(--forest-primary-hover);
+  --color-foreground: var(--forest-text);
+  --color-muted: var(--forest-muted);
+  --color-border: var(--forest-border);
+  --color-accent: var(--forest-accent);
+  --color-on-accent: var(--forest-on-accent);
+  --color-on-primary: var(--forest-on-primary);
+  --color-on-sidebar: var(--forest-on-sidebar);
+  --color-sidebar-muted: var(--forest-sidebar-muted);
+  --color-disabled: var(--forest-disabled);
+  --color-on-disabled: var(--forest-on-disabled);
+  --color-error: var(--forest-error);
+}
+
 :root {
-  color: #152540;
-  background: #f4f7fb;
+  color-scheme: light;
+  --forest-background: #F5F8F6;
+  --forest-surface: #FFFFFF;
+  --forest-sidebar: #142B22;
+  --forest-primary: #176B45;
+  --forest-primary-hover: #115437;
+  --forest-text: #182C22;
+  --forest-muted: #62766B;
+  --forest-border: #D8E4DC;
+  --forest-accent: #D4AE6B;
+  --forest-on-accent: #182C22;
+  --forest-on-primary: #FFFFFF;
+  --forest-on-sidebar: #FFFFFF;
+  --forest-sidebar-muted: #C2D4C8;
+  --forest-disabled: #D8E4DC;
+  --forest-on-disabled: #43574B;
+  --forest-error: #A62130;
+  color: var(--forest-text);
+  background: var(--forest-background);
   font-family: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --forest-background: #0F1814;
+    --forest-surface: #182720;
+    --forest-sidebar: #0B1410;
+    --forest-primary: #55D596;
+    --forest-primary-hover: #79E4AD;
+    --forest-text: #ECF5EF;
+    --forest-muted: #A7BAAE;
+    --forest-border: #30463A;
+    --forest-accent: #D8B878;
+    --forest-on-accent: #0F1814;
+    --forest-on-primary: #0F1814;
+    --forest-on-sidebar: #ECF5EF;
+    --forest-sidebar-muted: #A7BAAE;
+    --forest-disabled: #30463A;
+    --forest-on-disabled: #C2D4C8;
+    --forest-error: #FFABB2;
+  }
 }
 
 @layer components {
   .panel {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-xl border border-border bg-surface shadow-sm;
   }
 
   .button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-500;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:text-on-disabled;
   }
 
   .icon-tile {
-    @apply grid size-11 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700;
+    @apply grid size-11 shrink-0 place-items-center rounded-lg bg-background text-primary;
   }
 }
 
 :focus-visible {
-  outline: 2px solid #3778ee;
+  outline: 2px solid var(--forest-primary);
   outline-offset: 3px;
+}
+
+aside :focus-visible {
+  outline-color: var(--forest-accent);
 }
