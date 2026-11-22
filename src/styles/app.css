@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  color: #152540;
+  background: #f4f7fb;
+  font-family: system-ui, sans-serif;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-500;
+  }
+
+  .icon-tile {
+    @apply grid size-11 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #3778ee;
+  outline-offset: 3px;
+}
