@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+frontend/dist/
+release/builds/
+proby/results-*/
+__pycache__/
