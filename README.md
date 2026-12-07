@@ -14,6 +14,32 @@ GEO5 liczy konstrukcję. Analyzer czyta raport PDF z GEO5, ocenia pięć warunk�
 | **4. Porównanie** | Zestawienie wariantu A i B po zmianie: co się poprawiło, co pogorszyło, czy wszystkie warunki nadal są spełnione. |
 | **Wrażliwość** | Seria raportów ze zmianą jednego parametru (kąt tarcia zasypki, poziom wody, obciążenie naziomu) i ranking wpływu na pięć warunków. |
 
+## Sprawdzane warunki
+
+Dla każdego wariantu ściany program ocenia pięć warunków z raportu GEO5. Wykorzystanie `u` to stosunek oddziaływania do nośności w procentach. Zapas do 100% to `100 − u`.
+
+| Warunek | Stan graniczny | Co sprawdza | Wykorzystanie |
+|---|---|---|---|
+| **Obrót** | EQU · cała ściana | Czy ściana nie obróci się wokół krawędzi palca. Moment utrzymujący to ciężar ściany i gruntu na odsadzce oraz pionowa składowa parcia. Moment obracający to parcie czynne, parcie wody i obciążenie naziomu. | `M_ovr / M_res` (moment obracający ÷ moment utrzymujący) |
+| **Przesuw** | GEO · cała ściana | Czy ściana nie przesunie się po podłożu. Siłę utrzymującą daje tarcie (i spójność) w podstawie fundamentu. Siła przesuwająca to suma poziomych składowych parcia gruntu, wody i obciążenia naziomu. | `H_act / H_res` (siła przesuwająca ÷ siła utrzymująca) |
+| **Nośność podłoża** | GEO · podłoże pod fundamentem | Czy naprężenie w poziomie posadowienia nie przekracza obliczeniowej nośności podłoża. GEO5 osobno sprawdza mimośród siły normalnej. | `σ / R_d` (naprężenie w podstawie ÷ nośność obliczeniowa) |
+| **Wymiarowanie trzonu** | STR · przekrój żelbetowy | Nośność przekroju roboczego trzonu wg EN 1992-1-1: zginanie, ścinanie, minimalny stopień zbrojenia i położenie osi obojętnej. | `max(M_Ed / M_Rd, V_Ed / V_Rd)` (większe z: zginanie, ścinanie) |
+| **Stateczność ogólna** | GEO · zbocze z konstrukcją | Stateczność zbocza razem ze ścianą dla najniekorzystniejszej powierzchni poślizgu (np. metodą Bishopa). | `M_a / M_p` (moment przesuwający ÷ moment utrzymujący, wynik GEO5) |
+
+Gdy raport zawiera kilka faz, kombinacji, analiz lub przekrojów, decyduje przypadek z największym wykorzystaniem. Program pokazuje, który to przypadek i na której stronie PDF się znajduje.
+
+### Przedziały wykorzystania
+
+| Wykorzystanie | Ocena | Reguła |
+|---|---|---|
+| `u < 60%` | Silne przewymiarowanie | R3 |
+| `60% ≤ u < 75%` | Umiarkowane przewymiarowanie | R4 |
+| `75% ≤ u < 95%` | Zakres docelowy | R5 |
+| `95% ≤ u ≤ 100%` | Blisko granicy spełnienia | R2 |
+| `u > 100%` | Warunek niespełniony | R1 |
+
+Pozostałe reguły oceniają cały zestaw: warunek ograniczający (R6), największą rezerwę (R7), rozrzut powyżej 30 p.p. (R8), wszystkie pięć warunków w zakresie docelowym (R9) oraz jednoczesne wyniki powyżej 90% i poniżej 60% (R10). Reguły własne A1–A5 podpowiadają konkretne zmiany: ząb pod stopą, szerszą stopę, grubszy trzon, lżejszą zasypkę i cieńszy trzon.
+
 Jeśli w raporcie brakuje danych albo liczby przeczą werdyktowi GEO5, program to zgłasza i wskazuje miejsce w PDF zamiast zgadywać wynik.
 
 Punkt kontrolny dla raportu referencyjnego `przyklady/20.11-JK.pdf`: obrót 47,6%, przesuw 93,5%, nośność podłoża 89,1%, trzon 86,4%, stateczność ogólna 69,0%.
