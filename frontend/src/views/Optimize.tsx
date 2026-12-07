@@ -106,11 +106,11 @@ export function Optimize() {
       <PageHeader title="Optymalizacja" description={a.status === "failed" && a.complete ? undefined : plan.headline} />
       {run.source === "pdf" && (run.reviewVersion ?? 0) < REVIEW_VERSION && <RefreshDimensioning key={run.id} run={run} />}
 
-      <FailureIndex run={run} analysis={a} plan={plan}/>
-      <ReserveReview run={run} analysis={a}/>
       <StatusTiles analysis={a} run={run} />
+      <FailureIndex run={run} analysis={a} plan={plan}/>
+      <ReserveReview run={run} analysis={a} summary={false}/>
       {(steps.length > 0 || plan.status === "incomplete") && <Section title={plan.status === "fix" ? "Parametry do sprawdzenia w GEO5" : plan.status === "incomplete" ? "Co wymaga wyjaśnienia" : "Opcjonalne zmiany w GEO5"}
-        description={steps.length ? "Możliwe próby dla tego modelu. Wpływ wybranego parametru sprawdzisz, porównując tę samą fazę i kombinację przed zmianą i po niej." : undefined}>
+        description={steps.length ? "Każdą zmianę przelicz w GEO5 w kopii wariantu." : undefined}>
         {steps.length ? <div className="space-y-3">{steps.map((step, index) =>
           <StepCard key={run.id + step.title} step={step} index={index + 1} run={run} />)}</div>
           : pending.length ? <VerifyCondition key={run.id} choices={pending} />
@@ -122,10 +122,14 @@ export function Optimize() {
         <VerifyCondition key={run.id} choices={pending} />
       </Section>}
 
-      <Section title="Porównaj wyniki po zmianie" description="Przelicz wariant w GEO5 i wczytaj nowy PDF, aby porównać go z obecnym raportem.">
+      <Card className="flex-row flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <div>
+          <p className="font-semibold">Przeliczyłeś zmianę w GEO5?</p>
+          <p className="text-sm text-muted-foreground">Wczytaj nowy PDF, a program porówna go z tym raportem.</p>
+        </div>
         <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { if (e.target.files?.length) void loadAfter(e.target.files); e.target.value = "" }} />
         <Button onClick={() => input.current?.click()} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Upload />}Wczytaj raport po zmianie</Button>
-      </Section>
+      </Card>
 
       <Section title="Dlaczego tak?">
         <Accordion type="multiple">
