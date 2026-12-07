@@ -3,7 +3,8 @@
  * który można otworzyć dwuklikiem — bez Node.js i bez serwera.
  * Uruchomienie: npm run build:single  →  release/GEO5-Analyzer.html
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { randomUUID } from "node:crypto"
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "vite"
@@ -45,8 +46,16 @@ const leftovers = html.match(/(?:src|href)="\.\/assets\/[^"]+"/g)
 if (leftovers) throw new Error(`Nie wszystkie pliki zostały osadzone: ${leftovers.join(", ")}`)
 
 mkdirSync(releaseDir, { recursive: true })
+// Zachowaj każdy samodzielny build do wysłania, nawet gdy kolejny powstanie przed publikacją.
+const buildId = new Date().toISOString().replaceAll(":", "-") + "-" + randomUUID()
+html += `\n<!-- GEO5 Analyzer build ${buildId} -->\n`
 const target = path.join(releaseDir, "GEO5-Analyzer.html")
 writeFileSync(target, html)
 rmSync(outDir, { recursive: true, force: true })
+const buildsDir = path.join(releaseDir, "builds")
+mkdirSync(buildsDir, { recursive: true })
+const archive = path.join(buildsDir, `GEO5-Analyzer-${buildId}.html`)
+writeFileSync(archive + ".tmp", html, { flag: "wx" })
+renameSync(archive + ".tmp", archive)
 const size = (Buffer.byteLength(html) / 1024 / 1024).toFixed(1)
 console.log(`✓ ${path.relative(path.resolve(root, ".."), target)} (${size} MB)`)

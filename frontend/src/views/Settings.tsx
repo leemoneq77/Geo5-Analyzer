@@ -7,7 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BANDS, type Band } from "@/lib/conditions"
 import { clearPdfs } from "@/lib/pdfstore"
 import { addRuns, clearRuns, setTheme, toast, useRuns, useTheme, type Theme } from "@/lib/store"
-import type { Run } from "@/lib/types"
+import { CONDITION_KEYS, type Run } from "@/lib/types"
 
 const MODULES: Array<[string, string]> = [
   ["1. Raporty", "wczytanie raportu PDF z GEO5 lub wyników wpisanych ręcznie, walidacja danych (M1–M4)"],
@@ -34,10 +34,21 @@ export function Settings() {
     try {
       const data = JSON.parse(await file.text()) as { runs?: Run[] }
       if (!Array.isArray(data.runs)) throw new Error("Brak listy przebiegów")
+      for (const r of data.runs) {
+        if (!r || typeof r.id !== "string" || !r.id || typeof r.importedAt !== "string" ||
+          typeof r.fileName !== "string" || !r.meta || typeof r.meta.task !== "string" ||
+          !r.geometry || !Array.isArray(r.geometry.points) || !Array.isArray(r.soils) ||
+          !Array.isArray(r.profile) || !Array.isArray(r.surcharges) || !Array.isArray(r.settings) ||
+          !Array.isArray(r.partialFactors) || !Array.isArray(r.materials) || !Array.isArray(r.forces) ||
+          !r.bearing || !Array.isArray(r.issues) || !CONDITION_KEYS.every(k => {
+            const c = r.conditions?.[k]
+            return c && Array.isArray(c.cases) && (c.utilization === null || (Number.isFinite(c.utilization) && c.utilization >= 0))
+          })) throw new Error("Niepełny zapis wariantu. Sprawdź, czy plik pochodzi z eksportu GEO5 Analyzer.")
+      }
       const known = new Set(runs.map(r => r.id))
       const fresh = data.runs.filter(r => !known.has(r.id))
-      addRuns(fresh)
-      toast("Zaimportowano dane", { text: `${fresh.length} przebiegów.`, tone: "success" })
+      if (!fresh.length) { toast("Brak nowych wariantów", { text: "Identyfikatory tych wariantów są już w projekcie. Ich zapisane wersje pozostały dostępne." }); return }
+      if (addRuns(fresh)) toast("Zaimportowano dane", { text: `Nowe warianty: ${fresh.length}. Pominięte istniejące: ${data.runs.length - fresh.length}.`, tone: "success" })
     } catch (e) {
       toast("Nieprawidłowy plik", { text: e instanceof Error ? e.message : String(e), tone: "error" })
     }
@@ -58,17 +69,17 @@ export function Settings() {
             </Tabs>
           </div>
         </Section>
-        <Section title="Dane" description="Przebiegi są zapisane lokalnie w przeglądarce (PDF-y w IndexedDB). Eksport JSON pozwala przenieść je na inny komputer.">
+        <Section title="Dane" description="Przebiegi są zapisane lokalnie w przeglądarce (PDF-y w IndexedDB). JSON przenosi dane liczbowe. Do podglądu stron na drugim komputerze potrzebny jest również oryginalny PDF.">
           <input ref={input} type="file" accept="application/json" hidden onChange={e => { if (e.target.files?.[0]) void importJson(e.target.files[0]); e.target.value = "" }} />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportJson} disabled={!runs.length}><Download />Eksportuj JSON ({runs.length})</Button>
             <Button variant="outline" onClick={() => input.current?.click()}><Upload />Importuj JSON</Button>
-            <Button variant="destructive" disabled={!runs.length} onClick={() => { if (confirm("Usunąć wszystkie przebiegi i zapisane PDF-y? Tej operacji nie można cofnąć.")) { clearRuns(); void clearPdfs(); toast("Usunięto dane") } }}><Trash2 />Usuń wszystko</Button>
+            <Button variant="destructive" disabled={!runs.length} onClick={() => { if (confirm("Usunąć wszystkie przebiegi i zapisane PDF-y? Tej operacji nie można cofnąć.")) { if (clearRuns()) { void clearPdfs(); toast("Usunięto dane") } } }}><Trash2 />Usuń wszystko</Button>
           </div>
         </Section>
       </div>
 
-      <Section title="Skala interpretacji wykorzystania" description="Przyjęte przedziały: [0, 60) · [60, 75) · [75, 95) · [95, 100] · powyżej 100. Wartość 75 % należy do zakresu docelowego, 95 % — do „blisko granicy”." contentClassName="px-0">
+      <Section title="Skala interpretacji wykorzystania" description="Celem projektu jest zakres 75–95%. Od 95% wynik zalicza się do grupy blisko granicy. Przy 100% zapas wynosi zero. Powyżej 100% warunek jest niespełniony." contentClassName="px-0">
         <Table>
           <TableHeader><TableRow><TableHead className="pl-6">Zakres</TableHead><TableHead>Interpretacja</TableHead><TableHead>Zalecenie</TableHead><TableHead className="pr-6">Reguła</TableHead></TableRow></TableHeader>
           <TableBody>

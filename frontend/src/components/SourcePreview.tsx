@@ -18,7 +18,7 @@ export function SourcePreview() {
 
   if (preview !== opened) {
     setOpened(preview)
-    if (preview) { setPage(preview.page); setState("loading") }
+    if (preview) { setPage(preview.page); setPages(0); setState("loading") }
   }
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function SourcePreview() {
       if (!cancelled) { setPages(n); setState("ready") }
     }
     // Canvas pojawia się po otwarciu okna — rysujemy w następnej klatce.
-    const id = requestAnimationFrame(() => void draw())
+    const id = requestAnimationFrame(() => void draw().catch(() => { if (!cancelled) setState("missing") }))
     return () => { cancelled = true; cancelAnimationFrame(id) }
   }, [preview, page])
 
@@ -41,16 +41,16 @@ export function SourcePreview() {
       <DialogContent className="flex max-h-[90vh] flex-col gap-4 sm:max-w-[760px]">
         <DialogHeader>
           <DialogTitle>Strona {page}{pages ? ` z ${pages}` : ""} · {run?.fileName}</DialogTitle>
-          <DialogDescription className="truncate font-mono text-xs">{preview?.text ? `„${preview.text}”` : "Źródło odczytanej wartości"}</DialogDescription>
+          <DialogDescription className="font-mono text-xs">{preview?.text ? `Cytat ze str. ${preview.page}: „${preview.text}”` : "Źródło odczytanej wartości"}</DialogDescription>
         </DialogHeader>
         <div className="relative min-h-[300px] flex-1 overflow-auto rounded-md border bg-white p-4">
           {state === "loading" && <div className="absolute inset-0 grid place-items-center text-neutral-500"><Loader2 className="size-5 animate-spin" /></div>}
           {state === "missing" && <p className="py-16 text-center text-sm text-neutral-500">Plik PDF nie jest dostępny w tej przeglądarce — wczytaj raport ponownie.</p>}
-          <canvas ref={canvas} className={`mx-auto ${state === "missing" ? "hidden" : ""}`} />
+          <canvas key={`${preview?.runId}-${page}`} ref={canvas} className={`mx-auto ${state !== "ready" ? "hidden" : ""}`} />
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}><ChevronLeft />Poprzednia</Button>
-          <Button variant="outline" size="sm" disabled={!!pages && page >= pages} onClick={() => setPage(p => p + 1)}>Następna<ChevronRight /></Button>
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => { setState("loading"); setPage(p => p - 1) }}><ChevronLeft />Poprzednia</Button>
+          <Button variant="outline" size="sm" disabled={state !== "ready" || !pages || page >= pages} onClick={() => { setState("loading"); setPage(p => p + 1) }}>Następna<ChevronRight /></Button>
         </div>
       </DialogContent>
     </Dialog>

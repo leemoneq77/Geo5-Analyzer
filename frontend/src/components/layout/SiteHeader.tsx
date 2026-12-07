@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { analyze } from "@/lib/analysis"
+import { analyze, analysisStatusLabel } from "@/lib/analysis"
 import { importFiles } from "@/lib/importer"
 import { setActive, setTheme, useActiveRun, useRuns, useTheme, useView } from "@/lib/store"
 import { VIEW_TITLE } from "./AppSidebar"
@@ -33,8 +33,8 @@ export function SiteHeader() {
             </Select>
             {a && (
               <Badge variant="outline" className="hidden gap-1.5 md:inline-flex">
-                <span className={`size-1.5 rounded-full ${!a.complete ? "bg-amber-500" : a.satisfied ? "bg-emerald-500" : "bg-red-500"}`} />
-                {!a.complete ? "Niekompletne" : a.satisfied ? "Spełnia wymagania" : "Nie spełnia"}
+                <span className={`size-1.5 rounded-full ${a.status === "failed" ? "bg-red-500" : a.status === "passed" ? "bg-emerald-500" : "bg-amber-500"}`} />
+                {analysisStatusLabel[a.status]}
               </Badge>
             )}
           </>

@@ -1,22 +1,31 @@
-import { AlertTriangle, BarChart3 } from "lucide-react"
-import { useState } from "react"
-import { BandLabel, EmptyState, KV, NextStep, PageHeader, Section } from "@/components/app"
-import { HorizontalShare, UtilizationChart } from "@/components/charts"
+import { BarChart3, FileSearch } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { EmptyState, KV, NextStep, PageHeader, Section } from "@/components/app"
+import { UtilizationChart } from "@/components/charts"
 import { ConditionTile, InfoTip, StatusTiles } from "@/components/visuals"
-import { ConditionsSchema, markerNo } from "@/components/ConditionsSchema"
-import { PdfFigure } from "@/components/PdfFigure"
-import { Badge } from "@/components/ui/badge"
+import { ConditionsSchema } from "@/components/ConditionsSchema"
+import { ReportGeometry } from "@/components/ReportGeometry"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ReadIssues, reportIssueCount } from "@/components/ReadIssues"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { analyze, fmt, optimizationPlan, pct } from "@/lib/analysis"
-import { BANDS, CONDITIONS } from "@/lib/conditions"
-import { navigate, openSource, useActiveRun } from "@/lib/store"
-import { CONDITION_KEYS, type ConditionKey, type Run } from "@/lib/types"
-import { CheckCircle2, FileSearch, XCircle } from "lucide-react"
+import { analyze, analysisStatusLabel, fmt, optimizationPlan } from "@/lib/analysis"
+import { CONDITIONS } from "@/lib/conditions"
+import { navigate, useActiveRun } from "@/lib/store"
+import { REVIEW_VERSION } from "@/lib/parser"
+import { refreshReport } from "@/lib/importer"
+import { CONDITION_KEYS, type Run } from "@/lib/types"
+import { ReadReview, type ReviewSelection } from "@/components/ReadReview"
+import { CaseExplanation } from "@/components/CaseExplanation"
+import { Geo5Guide } from "@/components/Geo5Guide"
+import { geo5Verification } from "@/lib/geo5Guide"
+import { FailedSections, TrialAdvice } from "@/components/RepairAdvice"
+import { FailureIndex } from "@/components/FailureIndex"
+import { outcome } from "@/lib/caseComparison"
+import { hasFailedSectionForCase } from "@/lib/dimensioning"
+import { modelDifferences } from "@/lib/scenarioReview"
+import { surchargeValue } from "@/lib/scenarioReview"
 
 export function NoRun() {
   return (
@@ -26,87 +35,9 @@ export function NoRun() {
   )
 }
 
-function Verdict({ v }: { v: boolean | null | undefined }) {
-  if (v == null) return <span className="text-muted-foreground">—</span>
-  return v ? <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-600" />spełnia</span> : <span className="inline-flex items-center gap-1.5"><XCircle className="size-4 text-destructive" />nie spełnia</span>
-}
-
-/** Szczegóły jednego warunku: co sprawdza, wzór, wartości z raportu i źródło. */
-function ConditionDialog({ run, k, onClose }: { run: Run; k: ConditionKey | null; onClose: () => void }) {
-  if (!k) return null
-  const info = CONDITIONS[k]
-  const c = run.conditions[k]
-  const row = analyze(run).rows.find(r => r.key === k)
-  const b = run.bearing
-  const s = run.stem
-  const st = run.stability
-  return (
-    <Dialog open onOpenChange={o => { if (!o) onClose() }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{info.name}{row && <span className="ml-2 text-muted-foreground tabular-nums">{pct(row.u)}</span>}</DialogTitle>
-          <DialogDescription>{info.group}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-5 text-sm">
-          <p className="leading-relaxed text-muted-foreground">{info.what}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Jak liczymy wykorzystanie</p><p className="mt-1 font-mono font-medium">{info.formula}</p><p className="text-xs text-muted-foreground">{info.formulaText}</p></div>
-            <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Interpretacja</p><div className="mt-1">{row ? <BandLabel band={row.band} /> : "—"}</div><p className="text-xs text-muted-foreground">{row ? `zapas ${fmt(row.reserve)} p.p. · ${row.deviationText}` : "brak wyniku"}</p></div>
-          </div>
-          <div>
-            <p className="mb-2 font-medium">Wartości z raportu</p>
-            {c.cases.length ? (
-              <Table>
-                <TableHeader><TableRow><TableHead>Przypadek</TableHead><TableHead className="text-right">Utrzymujące</TableHead><TableHead className="text-right">Działające</TableHead><TableHead className="text-right">Wykorzystanie</TableHead><TableHead>GEO5</TableHead><TableHead className="text-right">Źródło</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {c.cases.map((cs, i) => (
-                    <TableRow key={i} data-state={cs.label === c.decisive ? "selected" : undefined}>
-                      <TableCell className="font-medium">{cs.label}</TableCell>
-                      <TableCell className="text-right tabular-nums">{cs.resisting != null ? `${cs.resistingLabel} = ${fmt(cs.resisting, 2)}` : "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{cs.acting != null ? `${cs.actingLabel} = ${fmt(cs.acting, 2)}` : "—"}</TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">{pct(cs.utilization, 2)}</TableCell>
-                      <TableCell><Verdict v={cs.satisfied} /></TableCell>
-                      <TableCell className="text-right">{cs.source ? <Button variant="ghost" size="sm" onClick={() => openSource(run.id, cs.source!.page, cs.source!.text)}><FileSearch />str. {cs.source.page}</Button> : "—"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : <p className="text-muted-foreground">{c.manual ? "Wartość wpisana ręcznie." : "Brak danych w raporcie."}</p>}
-            {c.cases.length > 1 && <p className="mt-2 text-xs text-muted-foreground">Decyduje wyróżniony wiersz (największe wykorzystanie).</p>}
-          </div>
-          {k === "nosnosc" && b.sigma != null && (
-            <div className="divide-y rounded-lg border px-3">
-              <KV label="Naprężenie σ / nośność R_d" value={`${fmt(b.sigma, 2)} / ${fmt(b.rd, 2)} kPa`} />
-              <KV label="Mimośród e / dopuszczalny" value={`${fmt(b.e, 3)} / ${fmt(b.eAlw, 3)}`} />
-            </div>
-          )}
-          {k === "trzon" && s && (
-            <div className="divide-y rounded-lg border px-3">
-              <KV label="Przekrój roboczy" value={s.section} />
-              <KV label="Zbrojenie" value={s.reinforcement || "—"} />
-              <KV label="Zginanie M_Ed / M_Rd" value={`${fmt(s.mEd, 2)} / ${fmt(s.mRd, 2)} kNm`} />
-              <KV label="Ścinanie V_Ed / V_Rd" value={`${fmt(s.vEd, 2)} / ${fmt(s.vRd, 2)} kN`} />
-              <KV label="Pole zbrojenia wym. / zast." value={`${fmt(s.asReq, 1)} / ${fmt(s.asProv, 1)} mm²`} />
-            </div>
-          )}
-          {k === "statecznosc" && st && (
-            <div className="divide-y rounded-lg border px-3">
-              <KV label="Metoda" value={st.method || "—"} />
-              <KV label="Powierzchnia poślizgu" value={`kołowa, R = ${fmt(st.radius, 2)} m, środek (${fmt(st.centerX, 2)}; ${fmt(st.centerZ, 2)})`} />
-            </div>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><p className="mb-1 font-medium">Co wpływa na warunek</p><ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">{info.drivers.map(d => <li key={d}>{d}</li>)}</ul></div>
-            <div><p className="mb-1 font-medium">Jak zwiększyć zapas</p><ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">{info.relieve.map(d => <li key={d}>{d}</li>)}</ul></div>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 function ModelData({ run }: { run: Run }) {
-  const ft = run.forces.find(f => /Analiza/.test(f.title) && /2/.test(f.combo)) ?? run.forces[0]
+  const [forceTable, setForceTable] = useState(0)
+  const ft = run.forces[forceTable] ?? run.forces[0]
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div>
@@ -118,16 +49,22 @@ function ModelData({ run }: { run: Run }) {
       </div>
       <div>
         <p className="mb-2 text-sm font-medium">Siły poziome</p>
-        {ft ? <HorizontalShare table={ft} /> : <p className="text-sm text-muted-foreground">—</p>}
+        {ft ? <>
+          <select className="mb-2 w-full rounded-md border bg-background px-2 py-1 text-sm" aria-label="Przypadek tabeli sił" value={String(run.forces.indexOf(ft))} onChange={e => setForceTable(Number(e.target.value))}>
+            {run.forces.map((f, i) => <option key={i} value={i}>{f.title} · {f.combo} · str. {f.page}</option>)}
+          </select>
+          <Table><TableHeader><TableRow><TableHead>Składnik</TableHead><TableHead className="text-right">Fhor [kN/m]</TableHead></TableRow></TableHeader>
+            <TableBody>{ft.rows.map((f, i) => <TableRow key={i}><TableCell className="whitespace-normal">{f.name}</TableCell><TableCell className="text-right tabular-nums">{f.fhor > 0 ? "+" : ""}{fmt(f.fhor, 2)}</TableCell></TableRow>)}</TableBody></Table>
+        </> : <p className="text-sm text-muted-foreground">Brak tabeli sił.</p>}
         <div className="mt-4 divide-y">
-          <KV label="Woda za ścianą" value={run.waterDepth != null ? `${fmt(run.waterDepth, 2)} m p.p.t.` : "brak"} />
-          {run.surcharges.map(s => <KV key={s.name} label={s.name} value={`${fmt(s.value, 2)} kN/m²`} />)}
+          <KV label="Woda za ścianą" value={run.waterDepth != null ? `${fmt(run.waterDepth, 2)} m p.p.t.` : run.waterText || "brak odczytu"} />
+          {run.surcharges.map((s,i) => <KV key={i} label={s.name} value={`${surchargeValue(s) == null ? "q do sprawdzenia" : fmt(s.value, 2) + " kPa"} · x = ${fmt(s.x, 2)} m · długość ${fmt(s.length, 2)} m`} />)}
         </div>
       </div>
       <div>
         <p className="mb-2 text-sm font-medium">Ustawienia i materiały</p>
         <div className="divide-y">
-          {run.settings.slice(0, 4).map(s => <KV key={s.label} label={s.label} value={s.value} />)}
+          {run.settings.map(s => <KV key={s.label} label={s.label} value={s.value} />)}
           {run.materials.filter(m => /Beton|Stal/.test(m.label)).map(m => <KV key={m.label} label={m.label} value={m.value} />)}
         </div>
       </div>
@@ -137,69 +74,108 @@ function ModelData({ run }: { run: Run }) {
 
 export function Results() {
   const run = useActiveRun()
-  const [open, setOpen] = useState<ConditionKey | null>(null)
-  if (!run) return <NoRun />
+  return run ? <RunResults key={run.id} run={run} /> : <NoRun />
+}
+
+function refreshSummary(before: Run, after: Run) {
+  const messages: string[] = []
+  for (const key of CONDITION_KEYS) {
+    const left = before.conditions[key], right = after.conditions[key]
+    const previous = outcome(before, key).pdf, current = outcome(after, key).pdf
+    if (previous !== current) messages.push(`${CONDITIONS[key].name} – wykorzystanie PDF ${fmt(previous, 2)} → ${fmt(current, 2)} %.`)
+    if (left.geo5Verdict !== right.geo5Verdict) {
+      const verdict = (v: boolean | null) => v == null ? "brak werdyktu" : v ? "spełniony" : "niespełniony"
+      messages.push(`${CONDITIONS[key].name} – werdykt PDF ${verdict(left.geo5Verdict)} → ${verdict(right.geo5Verdict)}.`)
+    } else if (previous === current && JSON.stringify([left.cases, left.extraChecks, left.reportedSections]) !== JSON.stringify([right.cases, right.extraChecks, right.reportedSections])) {
+      messages.push(`Zaktualizowano szczegóły sprawdzenia: ${CONDITIONS[key].name.toLowerCase()}.`)
+    }
+  }
+  const sectionNames = (r: Run) => (r.failedDimensioningRows ?? []).map(s => s.scope + " · " + s.row)
+  const previousRows = sectionNames(before), currentRows = sectionNames(after)
+  for (const row of currentRows.filter(r => !previousRows.includes(r))) messages.push("Odczytany niespełniony przekrój: " + row + ".")
+  for (const row of previousRows.filter(r => !currentRows.includes(r))) messages.push("Po ponownym odczycie usunięto z listy niespełnionych: " + row + ".")
+  if (JSON.stringify(previousRows) === JSON.stringify(currentRows) &&
+      JSON.stringify(before.failedDimensioningRows ?? []) !== JSON.stringify(after.failedDimensioningRows ?? [])) messages.push("Zaktualizowano dane uzasadniające werdykty przekrojów.")
+  for (const change of modelDifferences(before, after)) messages.push(`${change.label}: ${change.before} → ${change.after}.`)
+  const oldIssues = reportIssueCount(before), newIssues = reportIssueCount(after)
+  if (oldIssues !== newIssues) messages.push(`Liczba uwag przed odświeżeniem: ${oldIssues}. Po odświeżeniu: ${newIssues}.`)
+  else if (JSON.stringify(before.issues) !== JSON.stringify(after.issues)) messages.push("Zmieniła się treść uwag do odczytu raportu.")
+  const oldFigures = before.figures?.length ?? 0, newFigures = after.figures?.length ?? 0
+  if (oldFigures !== newFigures) messages.push(`Liczba odczytanych rysunków: ${oldFigures} → ${newFigures}.`)
+  return messages.length ? `Zapisano odczyt „${after.fileName}”. ${messages.join(" ")}` : "Ponownie odczytano ten sam plik. Wyniki bez zmian."
+}
+
+function RunResults({ run }: { run: Run }) {
+  const [open, setOpen] = useState<ReviewSelection>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshStatus, setRefreshStatus] = useState("")
+  const autoStarted = useRef(false)
+  const refresh = useCallback(async () => {
+    setRefreshing(true)
+    setRefreshStatus("")
+    try {
+      const result = await refreshReport(run)
+      if (result.ok) {
+        setRefreshStatus(refreshSummary(run, result.run))
+      } else {
+        setRefreshStatus(result.message)
+      }
+    } finally {
+      setRefreshing(false)
+    }
+  }, [run])
+  useEffect(() => {
+    if (run.source === "pdf" && (run.reviewVersion ?? 0) < REVIEW_VERSION && !autoStarted.current) {
+      autoStarted.current = true
+      void refresh()
+    }
+  }, [run, refresh])
   const a = analyze(run)
   const plan = optimizationPlan(run, a)
+  const trials = plan.steps.filter(step => step.kind === "fix" &&
+    (step.key !== "trzon" || !hasFailedSectionForCase(step.caseLabel ?? "", a.failedSections)))
   const g = run.geometry
-  const errors = run.issues.filter(i => i.level !== "info")
-  // Najpierw obraz dodany do raportu, potem rysunek modelu GEO5, na końcu powiększenie ściany.
-  const wallFigure = run.figures?.find(f => f.kind === "image") ?? run.figures?.find(f => f.kind === "model") ?? run.figures?.find(f => f.kind === "wall")
-  const modelFigure = run.figures?.find(f => f.kind === "wall" && f !== wallFigure)
 
   return (
     <div className="space-y-6">
-      <PageHeader title={run.meta.variant || run.fileName} description={plan.headline} />
+      <PageHeader title={run.meta.variant || run.fileName} description={analysisStatusLabel[a.status]} actions={
+        <>{run.source === "pdf" && <Button variant="outline" disabled={refreshing}
+          onClick={refresh}>{refreshing ? "Odczytywanie…" : "Odśwież odczyt PDF"}</Button>}
+        <Button type="button" onClick={() => setOpen("overview")}><FileSearch/>Sprawdź odczyt</Button></>
+      } />
+      {refreshStatus && <p role="status" className="text-sm text-muted-foreground">{refreshStatus}</p>}
 
-      {errors.length > 0 && (
-        <Alert>
-          <AlertTriangle className="text-amber-600" />
-          <AlertTitle>Sprawdź odczyt</AlertTitle>
-          <AlertDescription>{errors.map((e, i) => <p key={i}>{e.message}</p>)}</AlertDescription>
-        </Alert>
-      )}
+      <FailureIndex run={run} analysis={a} plan={plan}/>
+      {trials.length > 0 && <Section title="Parametry do sprawdzenia w GEO5" description="To propozycje prób. Ich wpływ pokaże porównanie raportów dla tego samego przypadku."
+        action={<Button onClick={() => navigate("optimize")}>Otwórz plan naprawy</Button>}>
+        {trials.map(step => <div key={step.key} className="mb-4 last:mb-0"><h3 className="font-semibold">{CONDITIONS[step.key].name}</h3>
+          <TrialAdvice run={run} step={step} preview/></div>)}
+      </Section>}
+      <FailedSections run={run} action={trials.length ? undefined : <Button onClick={() => navigate("optimize")}>Otwórz plan naprawy</Button>}/>
+      <ReadIssues key={run.id} run={run} />
 
-      <StatusTiles analysis={a} />
+      <StatusTiles analysis={a} run={run} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {CONDITION_KEYS.map(k => <ConditionTile key={k} name={CONDITIONS[k].name} row={a.rows.find(r => r.key === k)} onClick={() => setOpen(k)} />)}
+        {CONDITION_KEYS.map(k => <ConditionTile key={k} name={CONDITIONS[k].name} row={a.rows.find(r => r.key === k)} failed={a.failedKeys.includes(k)} onClick={() => setOpen(k)} />)}
       </div>
 
-      <Section title={<span className="inline-flex items-center gap-2">Porównanie warunków<InfoTip>Zielony pas to cel 75–95 %, czerwona linia to 100 % (granica nośności). Rozrzut = różnica między najbardziej i najmniej wykorzystanym warunkiem; powyżej 30 p.p. projekt jest niezrównoważony.</InfoTip></span>}
-        action={<span className={`rounded-md border px-2.5 py-1 text-sm tabular-nums ${a.spread > 30 ? "border-amber-500/50 text-amber-700 dark:text-amber-500" : ""}`}>rozrzut {fmt(a.spread)} p.p.</span>}>
+      <Section title={<span className="inline-flex items-center gap-2">Porównanie warunków<InfoTip>Granica spełnienia warunku wynosi 100%. Zielony pas 75–95% oznacza zakres docelowy projektu. Rozrzut to różnica między skrajnymi wykorzystaniami.</InfoTip></span>}
+        action={<span className={`rounded-md border px-2.5 py-1 text-sm tabular-nums ${a.spread > 30 ? "border-amber-500/50 text-amber-700 dark:text-amber-500" : ""}`}>{a.complete && a.status !== "conflict" ? `rozrzut ${fmt(a.spread)} p.p.` : "rozrzut do weryfikacji"}</span>}>
         <UtilizationChart analysis={a} />
       </Section>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <Section title={<span className="inline-flex items-center gap-2">Gdzie działają warunki<InfoTip>Numery pokazują miejsce sprawdzenia: 1 obrót wokół krawędzi palca, 2 przesuw w poziomie posadowienia, 3 nośność podłoża pod stopą, 4 przekrój roboczy trzonu, 5 kołowa powierzchnia poślizgu. Kolor = zakres wykorzystania.</InfoTip></span>}
-          action={<Badge variant="outline">Rysunek poglądowy</Badge>}>
-          <ConditionsSchema analysis={a} />
-          <p className="mt-1 text-center text-xs text-muted-foreground">Rysunek poglądowy — nie w skali, nie przedstawia geometrii tego wariantu.</p>
-          <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
-            {CONDITION_KEYS.map(k => {
-              const r = a.rows.find(x => x.key === k)
-              return (
-                <button key={k} type="button" onClick={() => setOpen(k)} className="flex items-center gap-2.5 rounded-md px-1.5 py-1 text-left hover:bg-muted/50">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ background: r ? BANDS[r.band].color : "var(--muted-foreground)" }}>{markerNo(k)}</span>
-                  <span className="flex-1 text-sm">{CONDITIONS[k].name}</span>
-                  <span className="text-sm font-semibold tabular-nums">{pct(r?.u)}</span>
-                </button>
-              )
-            })}
-          </div>
+        <Section title="Gdzie działają warunki">
+          <ConditionsSchema key={run.id} run={run} analysis={a} onDetails={setOpen} />
         </Section>
-        <Section title="Ściana z raportu GEO5" action={<Badge variant="secondary">Rysunek z PDF</Badge>}>
-          {wallFigure ? <PdfFigure run={run} figure={wallFigure} /> : (
-            <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-              {run.source === "manual" ? "Wariant wpisany ręcznie — brak raportu PDF z rysunkiem." : "W tym raporcie nie znaleziono rysunku konstrukcji. Dodaj w GEO5 analizę stateczności zbocza albo obrazek do raportu."}
-            </p>
-          )}
-          {modelFigure && wallFigure && <div className="mt-4"><PdfFigure run={run} figure={modelFigure} width={300} /></div>}
+        <Section title="Geometria wariantu">
+          <ReportGeometry key={run.id} run={run}/>
           <div className="mt-4 divide-y">
             <KV label="H × B" value={`${fmt(g.height, 2)} × ${fmt(g.baseWidth, 2)} m`} />
             <KV label="Pięta / palec" value={`${fmt(g.heel, 2)} / ${fmt(g.toe, 2)} m`} />
             <KV label="Trzon góra / dół" value={`${fmt(g.stemTop, 2)} / ${fmt(g.stemBottom, 2)} m`} />
-            <KV label="Stopa / ząb" value={`${fmt(g.footingThickness, 2)} m / ${g.tooth ? `${fmt(g.tooth.width, 2)} × ${fmt(g.tooth.depth, 2)} m` : "brak"}`} />
+            <KV label="Stopa / ząb" value={`${fmt(g.footingThickness, 2)} m / ${g.tooth ? `${fmt(g.tooth.width, 2)} × ${fmt(g.tooth.depth, 2)} m` : g.points.length >= 3 ? "brak" : "—"}`} />
           </div>
         </Section>
       </div>
@@ -208,14 +184,19 @@ export function Results() {
         <Accordion type="single" collapsible>
           <AccordionItem value="model">
             <AccordionTrigger>Dane modelu z raportu</AccordionTrigger>
-            <AccordionContent><ModelData run={run} /></AccordionContent>
+            <AccordionContent><ModelData key={run.id} run={run} /></AccordionContent>
           </AccordionItem>
         </Accordion>
       </Card>
 
       <NextStep text="Co zmienić w kolejnym przebiegu?" label="Dalej: Optymalizacja" onClick={() => navigate("optimize")} />
 
-      <ConditionDialog run={run} k={open} onClose={() => setOpen(null)} />
+      <ReadReview run={run} selection={open} onSelect={setOpen}
+        explanation={open && open !== "overview" ? <>
+          <Geo5Guide key={open} title="Co wymaga wyjaśnienia" steps={geo5Verification(run, open, a)} />
+          <CaseExplanation run={run} conditionKey={open} />
+        </> : undefined}
+      />
     </div>
   )
 }

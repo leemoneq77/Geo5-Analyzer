@@ -5,12 +5,12 @@ import { RunEditor } from "@/components/RunEditor"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { analyze, fmt, utilizations } from "@/lib/analysis"
+import { analyze, analysisStatusLabel, fmt, utilizations } from "@/lib/analysis"
 import { MiniBars } from "@/components/visuals"
 import { CONDITIONS } from "@/lib/conditions"
 import { importFiles } from "@/lib/importer"
 import { deletePdf } from "@/lib/pdfstore"
-import { addRuns, navigate, removeRun, setActive, useActiveRun, useRuns } from "@/lib/store"
+import { navigate, removeRun, setActive, useActiveRun, useRuns } from "@/lib/store"
 import { CONDITION_KEYS, type Run } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -20,25 +20,13 @@ export function Reports() {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [drag, setDrag] = useState(false)
-  const [editor, setEditor] = useState<{ run: Run | null } | null>(null)
+  const [editor, setEditor] = useState<{ run: Run | null; base?: Run } | null>(null)
 
   const load = async (files: FileList) => {
     setBusy(true)
     const ok = await importFiles(files)
     setBusy(false)
     if (ok.length === 1) navigate("results")
-  }
-
-  const duplicate = (run: Run) => {
-    const copy = structuredClone(run)
-    copy.id = crypto.randomUUID()
-    copy.source = "manual"
-    copy.meta.variant = `${run.meta.variant || run.fileName} (kopia)`
-    copy.importedAt = new Date().toISOString()
-    copy.scenario = "none"
-    copy.parentId = run.id
-    addRuns([copy])
-    setEditor({ run: copy })
   }
 
   return (
@@ -79,9 +67,9 @@ export function Reports() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => { setActive(r.id); navigate("results") }}>Pokaż wyniki</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setEditor({ run: r })}><PencilLine />Edytuj</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => duplicate(r)}><Copy />Duplikuj</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setEditor({ run: null, base: r })}><Copy />Utwórz wariant na podstawie</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => { if (confirm(`Usunąć wariant „${r.meta.variant || r.fileName}”?`)) { removeRun(r.id); void deletePdf(r.id) } }}><Trash2 />Usuń</DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onClick={() => { if (confirm(`Usunąć wariant „${r.meta.variant || r.fileName}”?`)) { if (removeRun(r.id)) void deletePdf(r.id) } }}><Trash2 />Usuń</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
@@ -89,9 +77,10 @@ export function Reports() {
                 <div className="my-4"><MiniBars values={utilizations(r)} height={72} /></div>
                 <div className="flex justify-between gap-1.5 text-[10px] text-muted-foreground">{CONDITION_KEYS.map(k => <span key={k} className="flex-1 text-center">{CONDITIONS[k].short.slice(0, 4)}</span>)}</div>
                 <div className="mt-3 flex items-center justify-between border-t pt-3 text-xs">
-                  {!a.complete ? <Badge variant="outline">niekompletny</Badge> : a.satisfied ? <Badge variant="secondary">spełnia</Badge> : <Badge variant="destructive">nie spełnia</Badge>}
+                  {<Badge variant={a.status === "failed" ? "destructive" : a.status === "passed" ? "secondary" : "outline"}>{analysisStatusLabel[a.status]}</Badge>}
                   <span className="text-muted-foreground tabular-nums">{lim ? `${CONDITIONS[lim.key].short} ${fmt(lim.u)} %` : "—"} · rozrzut {fmt(a.spread)}</span>
                 </div>
+                {a.failedSections.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Niespełnione przekroje w PDF: {a.failedSections.length}</p>}
               </div>
             )
           })}
@@ -100,7 +89,7 @@ export function Reports() {
 
       {active && <NextStep text={<>Wybrany: <span className="font-medium text-foreground">{active.meta.variant || active.fileName}</span></>} label="Dalej: Wyniki" onClick={() => navigate("results")} />}
 
-      {editor && <RunEditor key={editor.run?.id ?? "new"} open onOpenChange={o => { if (!o) setEditor(null) }} run={editor.run} onSaved={r => setActive(r.id)} />}
+      {editor && <RunEditor key={editor.run?.id ?? "new"} open onOpenChange={o => { if (!o) setEditor(null) }} run={editor.run} base={editor.base} onSaved={r => setActive(r.id)} />}
     </div>
   )
 }

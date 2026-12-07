@@ -20,7 +20,7 @@ for (let p = 1; p <= doc.numPages; p++) {
   pages.push(tc.items.filter((i): i is typeof i & { str: string; transform: number[]; width: number; height: number } => "str" in i).map(i => ({ str: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height })))
 }
 const run = parseReport(itemsToLines(pages), file.split("/").pop()!, doc.numPages)
-run.figures = findFigures(pages.map((items, i) => ({ items, ops: opsList[i] })), run.geometry)
+run.figures = findFigures(pages.map((items, i) => ({ items, ops: opsList[i] })))
 console.log("RYSUNKI", JSON.stringify(run.figures))
 const a = analyze(run)
 console.log("META", run.meta)

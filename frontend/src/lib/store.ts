@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react"
 import { toast as sonner } from "sonner"
-import type { Run } from "./types"
+import { CONDITION_KEYS, type Run } from "./types"
+import { markRepeatedCaseResults } from "./caseComparison"
 
 export type ViewId = "reports" | "results" | "optimize" | "compare" | "sensitivity" | "settings"
 export type Theme = "dark" | "light"
@@ -16,46 +17,88 @@ interface State {
   preview: { runId: string; page: number; text?: string } | null
 }
 
-const KEY = "geo5a.runs.v1"
-const UI_KEY = "geo5a.ui.v1"
+const LEGACY_KEY = "geo5a.runs.v1"
+const RECORD_PREFIX = "geo5a.run.v2."
+const UI_KEY = "geo5a.ui.v2"
+
+function readRuns(): Run[] {
+  // The old snapshot remains readable. Per-record overrides isolate independent tabs.
+  const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]")
+  const runs = new Map<string, Run>()
+  if (Array.isArray(legacy)) for (const run of legacy) if (run?.id) runs.set(run.id, run)
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith(RECORD_PREFIX)) continue
+    const id = key.slice(RECORD_PREFIX.length)
+    const record = JSON.parse(localStorage.getItem(key) ?? "null") as Run | null
+    if (record?.id === id) runs.set(id, record)
+    else if (record === null) runs.delete(id)
+  }
+  for (const run of runs.values()) {
+    // Starszy zapis może mieć wynik rozstrzygający nawet po utracie kopii PDF.
+    if (run.source === "pdf" && run.reviewVersion != null && run.reviewVersion >= 2 && run.reviewVersion < 10)
+      for (const key of CONDITION_KEYS) markRepeatedCaseResults(run, key)
+  }
+  return [...runs.values()].sort((a, b) => b.importedAt.localeCompare(a.importedAt))
+}
+
+export function hasStoredRun(id: string) {
+  return readRuns().some(run => run.id === id)
+}
 
 function load(): State {
   let runs: Run[] = []
   let ui: Partial<State> = {}
-  try { runs = JSON.parse(localStorage.getItem(KEY) ?? "[]") } catch { runs = [] }
-  try { ui = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}") } catch { ui = {} }
-  const saved = localStorage.getItem("geo5a.theme")
-  const theme: Theme = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  const has = (id: string | null | undefined) => (id && runs.some(r => r.id === id) ? id : null)
+  let theme: Theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  try {
+    runs = readRuns()
+    ui = JSON.parse(sessionStorage.getItem(UI_KEY) ?? localStorage.getItem("geo5a.ui.v1") ?? "{}")
+    const saved = localStorage.getItem("geo5a.theme")
+    if (saved === "light" || saved === "dark") theme = saved
+  } catch { /* The app can still display the import screen when storage is unavailable. */ }
+  const has = (id?: string | null) => runs.find(r => r.id === id)?.id ?? null
   return {
-    runs,
-    activeId: has(ui.activeId) ?? runs[0]?.id ?? null,
-    view: runs.length ? "results" : "reports",
-    theme,
-    compareA: has(ui.compareA),
-    compareB: has(ui.compareB),
-    nominalId: has(ui.nominalId),
-    preview: null,
+    runs, theme, activeId: has(ui.activeId) ?? runs[0]?.id ?? null,
+    view: runs.length ? "results" : "reports", compareA: has(ui.compareA), compareB: has(ui.compareB),
+    nominalId: has(ui.nominalId) ?? runs.find(r => r.scenario === "nominal")?.id ?? null, preview: null,
   }
 }
 
 let state: State = load()
 const listeners = new Set<() => void>()
 
-function persist() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state.runs))
-    localStorage.setItem(UI_KEY, JSON.stringify({ activeId: state.activeId, compareA: state.compareA, compareB: state.compareB, nominalId: state.nominalId }))
-  } catch {
-    /* pełny localStorage — dane zostają w pamięci */
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch }
+  const { activeId, compareA, compareB, nominalId } = state
+  try { sessionStorage.setItem(UI_KEY, JSON.stringify({ activeId, compareA, compareB, nominalId })) }
+  catch { /* Only the tab's selection is ephemeral. */ }
+  listeners.forEach(l => l())
+}
+
+function syncRuns(patch: Partial<State> = {}) {
+  const runs = readRuns()
+  const next = { ...state, ...patch }
+  const has = (id: string | null) => runs.some(r => r.id === id) ? id : null
+  set({ ...patch, runs, activeId: has(next.activeId) ?? runs[0]?.id ?? null,
+    nominalId: has(next.nominalId) ?? runs.find(r => r.scenario === "nominal")?.id ?? null,
+    compareA: has(next.compareA), compareB: has(next.compareB),
+    preview: next.preview && has(next.preview.runId) ? next.preview : null })
+}
+
+function saveChanges(change: () => void, patch: Partial<State> = {}): boolean {
+  try { change(); syncRuns(patch); return true }
+  catch {
+    try { syncRuns() } catch { /* Keep the current in-memory view. */ }
+    toast("Nie udało się zapisać projektu", { text: "Sprawdź dostępne miejsce i ustawienia pamięci przeglądarki. Otwórz listę raportów, aby sprawdzić zapisane pozycje.", tone: "error", duration: 9000 })
+    return false
   }
 }
 
-function set(patch: Partial<State> | ((s: State) => Partial<State>)) {
-  state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) }
-  persist()
-  listeners.forEach(l => l())
-}
+window.addEventListener("storage", event => {
+  if (event.storageArea !== localStorage) return
+  if (event.key === null || event.key === LEGACY_KEY || event.key.startsWith(RECORD_PREFIX)) {
+    try { syncRuns() } catch { toast("Nie można odczytać zmian z drugiej karty", { tone: "error" }) }
+  }
+})
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l) }
 
@@ -76,35 +119,50 @@ export function navigate(view: ViewId) {
 
 export function setTheme(theme: Theme) {
   document.documentElement.classList.toggle("dark", theme === "dark")
-  localStorage.setItem("geo5a.theme", theme)
+  try { localStorage.setItem("geo5a.theme", theme) } catch { /* Keep this tab's theme. */ }
   set({ theme })
 }
 
-export function addRuns(runs: Run[]) {
-  set(s => {
-    const all = [...runs, ...s.runs]
-    return {
-      runs: all,
-      activeId: runs[0]?.id ?? s.activeId,
-      nominalId: s.nominalId ?? runs.find(r => r.scenario === "nominal")?.id ?? null,
+export function addRuns(runs: Run[]): boolean {
+  if (!runs.length) return true
+  return saveChanges(() => {
+    const known = new Set(readRuns().map(r => r.id))
+    for (const run of runs) {
+      if (known.has(run.id)) continue
+      localStorage.setItem(RECORD_PREFIX + run.id, JSON.stringify(run))
+      known.add(run.id)
     }
+  }, { activeId: runs[0].id, nominalId: state.nominalId ?? runs.find(r => r.scenario === "nominal")?.id ?? null })
+}
+
+export function updateRun(id: string, patch: Partial<Run> | ((r: Run) => Run), expected?: Run): boolean {
+  let saved = false
+  const ok = saveChanges(() => {
+    const current = readRuns().find(r => r.id === id)
+    if (!current || (expected && JSON.stringify(expected) !== JSON.stringify(current))) {
+      toast("Wariant zmienił się w innej karcie", { text: "Otwórz bieżącą wersję przed zapisem.", tone: "error" })
+      return
+    }
+    const next = typeof patch === "function" ? patch(current) : { ...current, ...patch }
+    localStorage.setItem(RECORD_PREFIX + id, JSON.stringify(next))
+    saved = true
+  })
+  return ok && saved
+}
+
+export function removeRun(id: string): boolean {
+  return saveChanges(() => {
+    const legacy: Run[] = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]")
+    if (Array.isArray(legacy) && legacy.some(r => r.id === id)) localStorage.setItem(RECORD_PREFIX + id, "null")
+    else localStorage.removeItem(RECORD_PREFIX + id)
   })
 }
 
-export function updateRun(id: string, patch: Partial<Run> | ((r: Run) => Run)) {
-  set(s => ({ runs: s.runs.map(r => (r.id === id ? (typeof patch === "function" ? patch(r) : { ...r, ...patch }) : r)) }))
-}
-
-export function removeRun(id: string) {
-  set(s => {
-    const runs = s.runs.filter(r => r.id !== id)
-    const fix = (v: string | null) => (v === id ? null : v)
-    return { runs, activeId: s.activeId === id ? runs[0]?.id ?? null : s.activeId, compareA: fix(s.compareA), compareB: fix(s.compareB), nominalId: fix(s.nominalId) }
+export function clearRuns(): boolean {
+  return saveChanges(() => {
+    localStorage.removeItem(LEGACY_KEY)
+    for (const key of Object.keys(localStorage)) if (key.startsWith(RECORD_PREFIX)) localStorage.removeItem(key)
   })
-}
-
-export function clearRuns() {
-  set({ runs: [], activeId: null, compareA: null, compareB: null, nominalId: null })
 }
 
 export function setActive(id: string) {

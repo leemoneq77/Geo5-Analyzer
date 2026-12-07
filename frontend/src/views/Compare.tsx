@@ -1,14 +1,20 @@
 import { ArrowLeftRight, ArrowRight, CheckCircle2, Equal, GitCompareArrows, XCircle } from "lucide-react"
 import { EmptyState, NextStep, PageHeader, Section } from "@/components/app"
-import { Dumbbell, InfoTip, MiniBars, SectionOverlay } from "@/components/visuals"
-import { Badge } from "@/components/ui/badge"
+import { MiniBars, SectionOverlay } from "@/components/visuals"
+import { ConditionComparison } from "@/components/ConditionComparison"
 import { IterationChart } from "@/components/charts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { analyze, compare, fmt, utilizations } from "@/lib/analysis"
+import { analyze, analysisStatusLabel, compare, fmt, optimizationPlan, pct, utilizations } from "@/lib/analysis"
+import { modelInputPath } from "@/lib/geo5Controls"
+import { stemComparisonNote } from "@/lib/caseComparison"
+import { multipleInputChanges } from "@/lib/scenarioReview"
 import { navigate, setActive, setCompare, setComparePair, useRuns, useStore } from "@/lib/store"
+import { ReserveReview } from "@/components/ReserveReview"
+import { FailureIndex } from "@/components/FailureIndex"
+import { CommonCases, PdfPage } from "@/components/CommonCases"
 import type { Run } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -37,7 +43,7 @@ export function Compare() {
     return (
       <div className="space-y-6">
         <PageHeader title="Porównanie" description="Ocena, czy zmiana w GEO5 poprawiła projekt." />
-        <Card><EmptyState icon={<GitCompareArrows className="size-5" />} title="Potrzebny jest drugi wariant" description="Wprowadź zmianę z planu optymalizacji w GEO5, przelicz model i wczytaj nowy raport jako wariant „po zmianie”." action={<Button onClick={() => navigate("optimize")}>Przejdź do optymalizacji</Button>} /></Card>
+        <Card><EmptyState icon={<GitCompareArrows className="size-5" />} title="Potrzebny jest drugi wariant" description="Aby zobaczyć różnicę, wczytaj PDF z drugiego wariantu GEO5. W Optymalizacji służy do tego „Wczytaj raport po zmianie”." action={<Button onClick={() => navigate("optimize")}>Przejdź do optymalizacji</Button>} /></Card>
       </div>
     )
   }
@@ -49,14 +55,16 @@ export function Compare() {
   const B = defaultAfter.id === A.id ? runs.find(r => r.id !== A.id)! : defaultAfter
   const cmp = compare(A, B)
   const after = analyze(B)
-  const chain = chainOf(B, runs)
-  const sameTask = [...runs].filter(r => r.meta.task === B.meta.task).sort((x, y) => x.importedAt.localeCompare(y.importedAt))
-  const path = chain.length >= 2 ? chain : sameTask
+  const path = chainOf(B, runs)
+  const stemScope = cmp.rows.find(row => row.key === "trzon")!.scope
+  const stemNote = stemComparisonNote(A,B,stemScope)
+  const inputs = cmp.inputChanges.filter(c => c.key !== "polygon").map(c => ({ ...c, path: modelInputPath(c.key) }))
+  const hasInputPaths = inputs.some(c => c.path)
 
   const picker = (side: "A" | "B", value: string, label: string) => (
     <Select value={value} onValueChange={v => setCompare(side, v)}>
       <SelectTrigger className="w-[230px]"><span className="text-muted-foreground">{label}:</span><SelectValue /></SelectTrigger>
-      <SelectContent>{runs.map(r => <SelectItem key={r.id} value={r.id}>{nameOf(r)}</SelectItem>)}</SelectContent>
+      <SelectContent>{runs.filter(r => r.id !== (side === "A" ? B.id : A.id)).map(r => <SelectItem key={r.id} value={r.id}>{nameOf(r)}</SelectItem>)}</SelectContent>
     </Select>
   )
 
@@ -70,11 +78,22 @@ export function Compare() {
         </>} />
 
       <Alert variant={cmp.better === "A" ? "destructive" : "default"}>
-        {cmp.better === "A" ? <XCircle /> : <CheckCircle2 className={cn(cmp.better === "B" && "text-emerald-600")} />}
-        <AlertTitle className="text-base">{cmp.better === "B" ? "Zmiana poprawiła projekt" : cmp.better === "A" ? "Zmiana pogorszyła projekt" : "Wynik niejednoznaczny"}</AlertTitle>
+        {cmp.better === "A" ? <XCircle /> : cmp.better === "B" ? <CheckCircle2 className="text-emerald-600" /> : <Equal />}
+        <AlertTitle className="text-base">{cmp.heading}</AlertTitle>
         <AlertDescription>{cmp.verdict}</AlertDescription>
       </Alert>
 
+      {after.status === "failed" && <FailureIndex run={B} analysis={after} plan={optimizationPlan(B, after)} comparison/>}
+
+      <ReserveReview run={B} analysis={after} previousSpread={cmp.canCompareSpread ? cmp.spreadA : null}/>
+
+      {cmp.rows.some(r => !r.scope.aligned || r.scope.common.length > 0) && <Section title="Wspólny zakres porównania">
+        {stemNote && <p className="mb-3 text-sm">{stemNote}</p>}
+        <CommonCases scope={cmp.rows.map(r => r.scope)} a={A.id} b={B.id}/>
+      </Section>}
+      {cmp.caseChanges.length > 0 && <Section title="Dla którego przypadku wynik jest najwyższy">
+        <ul className="list-disc space-y-1 pl-5">{cmp.caseChanges.map(text => <li key={text}>{text}</li>)}</ul>
+      </Section>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {cmp.criteria.map(c => {
           const Icon = c.result === "better" ? CheckCircle2 : c.result === "worse" ? XCircle : Equal
@@ -90,17 +109,50 @@ export function Compare() {
         })}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.6fr]">
-        <Section title="Co zmieniono">
-          <SectionOverlay before={A.geometry} after={B.geometry} />
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {cmp.changes.length ? cmp.changes.map(c => <Badge key={c} variant="secondary" className="text-xs font-normal">{c}</Badge>) : <span className="text-sm text-muted-foreground">brak różnic w geometrii i parametrach</span>}
-          </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <Section className="min-w-0 xl:col-start-2 xl:row-start-1" title="Wykorzystanie przed i po zmianie"
+          description="Zakres docelowy wynosi 75–95%. Kreska na pasku oznacza granicę spełnienia warunku (100%). Czerwony odcinek pokazuje przekroczenie.">
+          <ConditionComparison rows={cmp.rows} after={after}/>
         </Section>
-        <Section title={<span className="inline-flex items-center gap-2">Warunki: przed → po<InfoTip>Pusty punkt = przed, kolorowy = po zmianie (kolor zakresu). Liczba po prawej to zmiana w p.p. Przesunięcie w prawo oznacza mniej zapasu — pożądane dla warunków z dużą rezerwą, niepożądane dla warunku ograniczającego.</InfoTip></span>}>
-          <Dumbbell rows={cmp.rows} />
+        <Section className="min-w-0 xl:col-start-1 xl:row-start-1" title="Co zmieniono">
+          <SectionOverlay before={A.geometry} after={B.geometry} />
+          {inputs.length > 0 && <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead><tr><th className="p-1">Dane wejściowe</th><th className="p-1">A · przed</th><th className="p-1">B · po</th>{hasInputPaths && <th className="p-1">Gdzie w GEO5</th>}</tr></thead>
+            <tbody>{inputs.map(input => <tr key={input.key} className="border-t align-top">
+              <th className="p-1 font-medium" scope="row">{input.label}</th>
+              <td className="p-1">{input.before} <PdfPage id={A.id} source={input.beforeSource}/></td>
+              <td className="p-1">{input.after} <PdfPage id={B.id} source={input.afterSource}/></td>
+              {hasInputPaths && <td className="p-1 text-muted-foreground">{input.path ?? "—"}</td>}
+            </tr>)}</tbody>
+          </table></div>}
+          {cmp.inputChanges.some(c => c.key === "polygon") && <p className="mt-2 text-xs text-muted-foreground">Różnice obrysu przekroju pokazano na rysunku.</p>}
+          {multipleInputChanges(cmp.inputChanges) && <p className="mt-2 text-sm">Raporty różnią się w kilku miejscach. Z tych danych nie da się ustalić, ile dała zmiana jednego parametru.</p>}
+          {cmp.inputGaps.map(gap => <p key={gap} className="mt-1 text-sm text-muted-foreground">{gap}</p>)}
+          {!cmp.changes.length && <p className="mt-2 text-sm text-muted-foreground">Wśród porównanych danych nie wykryto różnic.</p>}
         </Section>
       </div>
+
+      <Section title="Wartości i strony źródłowe">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr>{["Warunek", "A · przed", "B · po", "Zmiana [p.p.]"].map(h => <th key={h} className="border-b p-2">{h}</th>)}</tr></thead>
+            <tbody>{cmp.rows.map(row => <tr key={row.key}>
+              <th scope="row" className="border-b p-2 font-medium">{row.name}</th>
+              {[row.left, row.right].map((v, i) => {
+                const r = i ? B : A
+                return <td key={r.id} className="border-b p-2 tabular-nums">
+                  {r.source === "pdf" && <div>PDF {pct(v.pdf, 3)} <PdfPage id={r.id} source={v.source}/></div>}
+                  {v.manual && <div>Wpis użytkownika {pct(v.current, 3)}</div>}
+                </td>
+              })}
+              <td className="border-b p-2 tabular-nums">{row.scope.aligned ? <>
+                {A.source === "pdf" && B.source === "pdf" && <div>PDF {fmt(row.pdfDelta, 3)}</div>}
+                {(row.left.manual || row.right.manual) && <div>Z wpisem użytkownika {fmt(row.delta, 3)}</div>}
+              </> : "Różny lub niepełny zakres"}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </Section>
 
       {path.length >= 2 && (
         <Section title="Ścieżka optymalizacji">
@@ -110,10 +162,10 @@ export function Compare() {
               return (
                 <div key={r.id} className="flex items-center gap-3">
                   {i > 0 && <ArrowRight className="size-5 text-muted-foreground" />}
-                  <button type="button" onClick={() => setActive(r.id)} className={cn("w-44 rounded-xl border p-3 text-left hover:bg-muted/40", r.id === B.id && "border-foreground/40")}>
+                  <button type="button" onClick={() => { setActive(r.id); navigate("results") }} className={cn("w-44 rounded-xl border p-3 text-left hover:bg-muted/40", r.id === B.id && "border-foreground/40")}>
                     <p className="truncate text-xs text-muted-foreground">{i + 1}. {nameOf(r)}</p>
                     <div className="my-2"><MiniBars values={utilizations(r)} height={48} /></div>
-                    <p className="text-xs tabular-nums">rozrzut <span className="font-semibold">{fmt(ra.spread)}</span> · {ra.satisfied ? "✓" : "✗"}</p>
+                    <p className="text-xs tabular-nums">rozrzut <span className="font-semibold">{fmt(ra.spread)}</span> · {analysisStatusLabel[ra.status]}</p>
                   </button>
                 </div>
               )
@@ -123,7 +175,7 @@ export function Compare() {
         </Section>
       )}
 
-      <NextStep text={after.satisfied ? <>Kontynuuj z wariantem <span className="font-medium text-foreground">{nameOf(B)}</span> — zobacz kolejne kroki poprawy.</> : "Wariant po zmianie nie spełnia wymagań — wróć do optymalizacji i usuń przekroczenie."} label="Dalej: Optymalizacja" onClick={() => { setActive(B.id); navigate("optimize") }} />
+      {!after.complete && <NextStep text={`W wariancie „${nameOf(B)}” część wyników jest niepełna lub sprzeczna.`} label="Pokaż brakujące lub sprzeczne wyniki" onClick={() => { setActive(B.id); navigate("results") }} />}
     </div>
   )
 }

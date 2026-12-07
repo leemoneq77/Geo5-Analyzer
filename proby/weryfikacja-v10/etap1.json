@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-07",
+  "suite": "etap1",
+  "file": "release/GEO5-Analyzer.html",
+  "sha256": "c0ec61e1173447fe9566d54343d9f740a3cfbdb212cad3abc9551c5fbdd8fbf7",
+  "checks": [
+    {
+      "check": "Czytelne podsumowanie i osobne szczegóły różnic w B",
+      "passed": true
+    },
+    {
+      "check": "Wspólny przekrój 3,60 m ma obie pary wyników, przy braku w B",
+      "passed": true
+    },
+    {
+      "check": "Czytelne podsumowanie i osobne szczegóły różnic w A",
+      "passed": true
+    },
+    {
+      "check": "Wspólny przekrój 3,60 m ma obie pary wyników, przy braku w A",
+      "passed": true
+    },
+    {
+      "check": "Ranking z dwóch oryginalnych PDF daje 4,997 p.p.",
+      "passed": true
+    },
+    {
+      "check": "Korekta 35% poza rankingiem, z powodem przy komórce i osobnym odczytem PDF",
+      "passed": true
+    },
+    {
+      "check": "Porównanie przesuwu rozróżnia PDF i wpis 35%",
+      "passed": true
+    },
+    {
+      "check": "Parking z pustym q",
+      "passed": true
+    },
+    {
+      "check": "Parking z jawnym zerem",
+      "passed": true
+    },
+    {
+      "check": "Niezmieniony SHA-256 podczas uruchomienia",
+      "passed": true
+    },
+    {
+      "check": "Brak żądań HTTP(S)",
+      "passed": true
+    },
+    {
+      "check": "Brak nieobsłużonych wyjątków JS",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "http": []
+}

@@ -1,32 +1,49 @@
 import type { EChartsOption } from "echarts"
 import { fmt, INFLUENCE, PARAMS, SCENARIO_LABEL, type Analysis, type Effect, type SensitivityResult } from "@/lib/analysis"
-import { BANDS, CONDITIONS } from "@/lib/conditions"
+import { BANDS, CONDITIONS, TARGET_MIN, TARGET_MAX } from "@/lib/conditions"
 import { CONDITION_KEYS, type ConditionKey, type ForceTable, type Run } from "@/lib/types"
 import { baseOption, Chart, useChartTokens } from "./Chart"
 
 const pctLabel = (v: number) => `${fmt(v)} %`
 
-/** Prosty wykres słupkowy: jeden słupek na warunek, zielony pas celu 75–95 % i linia 100 %. */
-export function UtilizationChart({ analysis, height = 280 }: { analysis: Analysis; height?: number }) {
-  const t = useChartTokens()
-  const rows = CONDITION_KEYS.map(k => analysis.rows.find(r => r.key === k)).filter(r => r != null).reverse()
-  const max = Math.max(110, Math.ceil((analysis.max + 8) / 10) * 10)
-  const option: EChartsOption = {
-    ...baseOption(t),
-    grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
-    xAxis: { type: "value", min: 0, max, interval: 20, axisLabel: { color: t.dim, formatter: "{value} %" }, splitLine: { lineStyle: { color: t.grid } } },
-    yAxis: { type: "category", data: rows.map(r => r.name), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: t.text, fontSize: 13, margin: 14 } },
-    tooltip: { ...baseOption(t).tooltip, trigger: "item", formatter: (p: unknown) => { const r = rows[(p as { dataIndex: number }).dataIndex]; return `<b>${r.name}</b>: ${pctLabel(r.u)}<br/>zapas ${fmt(r.reserve)} p.p.` } },
-    series: [{
-      type: "bar",
-      barWidth: 18,
-      data: rows.map(r => ({ value: r.u, itemStyle: { color: BANDS[r.band].color, borderRadius: [0, 4, 4, 0] } })),
-      label: { show: true, position: "right", formatter: (p: { value: unknown }) => pctLabel(p.value as number), color: t.text, fontWeight: 600, fontSize: 12 },
-      markArea: { silent: true, data: [[{ xAxis: 75, itemStyle: { color: `${BANDS.optimal.color}22` } }, { xAxis: 95 }]] as never },
-      markLine: { silent: true, symbol: "none", label: { show: false }, data: [{ xAxis: 100, lineStyle: { color: BANDS.fail.color, type: "solid", width: 1.5 } }] as never },
-    }],
-  }
-  return <Chart option={option} height={height} />
+const thresholds = [60, TARGET_MIN, TARGET_MAX, 100]
+
+export function UtilizationChart({ analysis }: { analysis: Analysis }) {
+  // Dla dużego przekroczenia zachowujemy skalę, na której nadal widać wszystkie progi.
+  const scale = Math.min(150, Math.max(110, ...analysis.rows.map(row => Math.ceil((row.u + 5) / 10) * 10)))
+  const hasOverflow = analysis.rows.some(row => row.u > scale)
+  const position = (u: number) => `${u / scale * 100}%`
+
+  return <figure aria-label="Wykorzystanie pięciu warunków" className="space-y-2 text-sm">
+    <div className="relative mx-2 h-11 text-xs font-medium tabular-nums" aria-label="Progi wykorzystania">
+      {thresholds.map((value, i) => <div key={value} className="absolute inset-y-0" style={{ left: position(value) }}>
+        <span className={`absolute -translate-x-1/2 whitespace-nowrap ${i % 2 ? "top-4" : "top-0"}`}>{value}%</span>
+        <span aria-hidden="true" className={`absolute bottom-0 border-l ${i % 2 ? "top-8" : "top-4"} ${value === 100 ? "border-red-600" : "border-muted-foreground/60"}`}/>
+      </div>)}
+    </div>
+    <ul className="space-y-2.5">
+      {CONDITION_KEYS.map(key => {
+        const row = analysis.rows.find(item => item.key === key)
+        const overflow = row != null && row.u > scale
+        return <li key={key} className="mx-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <span>{CONDITIONS[key].name}</span>
+            <strong className="text-right tabular-nums">{row ? pctLabel(row.u) : "Brak wyniku"}</strong>
+          </div>
+          <div aria-hidden="true" title={row ? `Zapas do 100%: ${fmt(row.reserve)} p.p.` : undefined} className="relative h-3 rounded-sm bg-muted">
+            <span className="absolute inset-y-0 bg-emerald-500/20" style={{ left: position(TARGET_MIN), width: position(TARGET_MAX - TARGET_MIN) }}/>
+            {row && <span className="absolute inset-y-0.5 left-0 rounded-sm" style={{ width: position(Math.min(row.u, scale)), backgroundColor: BANDS[row.band].color }}/>}
+            {thresholds.map(value => <span key={value} className={`absolute -inset-y-0.5 border-l ${value === 100 ? "border-l-2 border-red-600 dark:border-red-400" : "border-dashed border-foreground/60"}`} style={{ left: position(value) }}/>)}
+            {overflow && <span className="absolute top-0 right-0 h-3 w-2 translate-x-1/2 bg-red-600 [clip-path:polygon(0_0,100%_50%,0_100%)] dark:bg-red-400"/>}
+          </div>
+        </li>
+      })}
+    </ul>
+    <figcaption className="mx-2 pt-1 text-xs text-muted-foreground">
+      Skala od 0 do {scale}%. Zielony pas oznacza zakres docelowy 75–95%, a czerwona kreska granicę spełnienia warunku (100%).
+      {hasOverflow && " Strzałka oznacza wynik powyżej skali. Pełną wartość podano nad słupkiem."}
+    </figcaption>
+  </figure>
 }
 
 /** Kierunek zmiany: obecne wykorzystanie + strzałka i kolor wg spodziewanego efektu. */
@@ -82,12 +99,16 @@ export function IterationChart({ runs, height = 300 }: { runs: Run[]; height?: n
 export function SensitivityHeatmap({ result, height = 340, onCell }: { result: SensitivityResult; height?: number; onCell?: (runId: string) => void }) {
   const t = useChartTokens()
   const cols = PARAMS.flatMap(p => [{ id: p.id, side: "minus" as const, label: SCENARIO_LABEL[p.minus] }, { id: p.id, side: "plus" as const, label: SCENARIO_LABEL[p.plus] }])
-  const data = result.cells.map(c => ({ value: [cols.findIndex(col => col.id === c.param && col.side === c.side), CONDITION_KEYS.indexOf(c.key), c.delta ?? "-"], runId: c.runId }))
+  const data = result.cells.map(c => ({ value: [cols.findIndex(col => col.id === c.param && col.side === c.side), CONDITION_KEYS.indexOf(c.key), c.delta ?? "-"], runId: c.runId, exclusion: c.exclusion }))
   const maxAbs = Math.max(5, ...result.cells.map(c => Math.abs(c.delta ?? 0)))
   const option: EChartsOption = {
     ...baseOption(t),
     grid: { left: 8, right: 12, top: 8, bottom: 64, containLabel: true },
-    tooltip: { ...baseOption(t).tooltip, trigger: "item", formatter: (p: unknown) => { const v = (p as { value: [number, number, number | string] }).value; return `<b>${CONDITIONS[CONDITION_KEYS[v[1]]].name}</b><br/>${cols[v[0]].label}<br/>Zmiana: <b>${typeof v[2] === "number" ? `${v[2] > 0 ? "+" : ""}${fmt(v[2])} p.p.` : "brak przebiegu"}</b>` } },
+    tooltip: { ...baseOption(t).tooltip, trigger: "item", formatter: (p: unknown) => {
+      const {value: [col, row, delta], data: cell} = p as {value: [number, number, number | string]; data: {exclusion?: string}}
+      const detail = typeof delta === "number" ? "ΔU z PDF " + fmt(delta, 3) + " p.p." : cell.exclusion ?? "Brak przebiegu"
+      return `<b>${CONDITIONS[CONDITION_KEYS[row]].name}</b><br/>${cols[col].label}<br/>${detail}`
+    } },
     xAxis: { type: "category", data: cols.map(c => c.label), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: t.text, fontWeight: 600, fontSize: 11 } },
     yAxis: { type: "category", data: CONDITION_KEYS.map(k => CONDITIONS[k].name), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: t.text, fontWeight: 600 } },
     visualMap: { min: -maxAbs, max: maxAbs, calculable: false, orient: "horizontal", left: "center", bottom: 4, itemWidth: 12, itemHeight: 180, text: ["wzrost wykorzystania", "spadek"], textStyle: { color: t.muted, fontSize: 11 }, inRange: { color: [t.divNeg, t.divMid, t.divPos] } },

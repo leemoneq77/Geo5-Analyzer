@@ -1,0 +1,59 @@
+GEO5 Analyzer v10 | Start dla grupy
+Wydanie przekazane 7 grudnia 2026 r.
+
+Uruchomienie w minutę
+1. Wypakuj cały ZIP. Wejdź do katalogu GEO5-Analyzer-v10.
+2. Otwórz release/GEO5-Analyzer.html w przeglądarce. Aplikacja działa lokalnie i offline.
+3. Kliknij Wczytaj raport i wybierz przyklady/20.11-JK.pdf. Wejdź w Wyniki. Sprawdź przesuw 93,5% i odnośnik do strony raportu.
+4. Przeczytaj PLAN-PRAC.txt. Pierwsze zadanie dla osoby z GEO5 to odtworzenie bazy i zebranie wyników po zmianie jednego parametru w każdej kopii.
+
+Co znajduje się w katalogach
+release/      Gotowa aplikacja w jednym pliku HTML.
+frontend/     Kod React i TypeScript, zależności zapisane w package-lock.json, skrypty i testy.
+przyklady/    Raport referencyjny. Podkatalog kontrolne zawiera 19 plików do testowania zachowania programu, m.in. brakujące pola, powtórzone analizy i warianty zmienionych danych. Wyniki w tych plikach mogą pochodzić z pierwowzoru.
+proby/        Scenariusze testu przeglądarkowego oraz protokoły tego wydania. Do trybów „all” i „etap1” wystarczą pliki z paczki. Pozostałe historyczne scenariusze mogą wymagać dodatkowych raportów lub wcześniejszego HTML.
+PLAN-PRAC.txt Stan M1–M24, parametry prób w GEO5, kryteria odbioru, podział pracy i dalszy rozwój.
+
+Jak zmieniać program
+Zainstaluj Node.js 24 z npm. Otwórz terminal w katalogu GEO5-Analyzer-v10. Pierwsza instalacja pobiera zależności z internetu. Polecenia do pracy lokalnej:
+
+  cd frontend
+  npm ci
+  npm run dev
+
+Otwórz adres podany przez Vite w terminalu. Po zmianie plików w frontend/src podgląd odświeża się automatycznie. Ctrl+C kończy podgląd. Gotowy HTML powstaje z tych samych źródeł. Przed przekazaniem kolejnego wydania uruchom w katalogu frontend:
+
+  npm run test:parser
+  npm run test:decisions
+  npm run test:advice
+  npm run test:comparison
+  npm run test:sensitivity -- ../przyklady/20.11-JK.pdf
+  npm run check-report -- ../przyklady/20.11-JK.pdf
+  npm run lint
+  npm run build
+  npm run build:single
+
+Ostatnia komenda tworzy release/GEO5-Analyzer.html i osobną datowaną kopię w release/builds. Do wspólnego folderu GEO5-Testy na Dysku Google właściciel wydania kopiuje wyłącznie gotowy HTML, nadając mu następny wolny numer wersji. Zachowuj poprzednie wersje. Numer paczki v10 oznacza dołączony, przetestowany HTML.
+
+Gdzie szukać kodu
+• Odczyt PDF, rozpoznawanie faz, kombinacji i przekrojów — frontend/src/lib/parser.ts.
+• Progi i reguły eksperckie — frontend/src/lib/analysis.ts. Rady dotyczące geometrii, zbrojenia i rezerw — wallAdvice.ts, dimensioningAdvice.ts oraz reserveReview.ts w tym samym katalogu. Ścieżki i nazwy pól GEO5 — geo5Controls.ts.
+• Dopasowanie przypadków A/B — caseComparison.ts. Wrażliwość i porównywalność danych wejściowych — scenarioReview.ts oraz analysis.ts.
+• Widoki — frontend/src/views i frontend/src/components. Dane zapisane w przeglądarce — store.ts i pdfstore.ts.
+• Regresje — frontend/tests, frontend/scripts i proby/test_ui.py. Dla każdej nowej zasady dodaj przykład, w którym powinna zadziałać, oraz drugi, w którym się nie stosuje. Rady dobieraj według odczytanych danych modelu i dostępnego pola GEO5.
+
+Powtórzenie testów offline w przeglądarce
+Osoba testująca potrzebuje Pythona 3 oraz Playwright z Chromium. Z katalogu głównego wypakowanej paczki uruchom:
+
+  python -m pip install playwright
+  python -m playwright install chromium
+  python -X utf8 proby/test_ui.py all release/GEO5-Analyzer.html
+  python -X utf8 proby/test_ui.py etap1 release/GEO5-Analyzer.html
+
+Instalacja narzędzi wymaga internetu. Sam test otwiera plik HTML w trybie offline i przechodzi przez te same przyciski co użytkownik. Nowe wyniki trafiają do proby/results-all i proby/results-etap1. Zapis odbioru dołączonej wersji znajdziesz w proby/weryfikacja-v10.
+
+Dane do przekazania między komputerami
+Każdy zaczyna z pustą listą raportów w swojej przeglądarce. Aby przenieść dotychczasowe analizy, zachowaj eksport JSON z Ustawień i oryginalne PDF-y. Do edytowania parametrów konstrukcji i ponownego przeliczenia potrzebujesz również edytowalnego modelu GEO5 zgodnego z bazą. Raport PDF wystarcza do uruchomienia i sprawdzenia Analyzera.
+
+Identyfikacja HTML odbieranego z tą paczką
+SHA-256  c0ec61e1173447fe9566d54343d9f740a3cfbdb212cad3abc9551c5fbdd8fbf7

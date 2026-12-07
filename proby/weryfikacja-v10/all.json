@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-07",
+  "suite": "all",
+  "file": "release/GEO5-Analyzer.html",
+  "sha256": "c0ec61e1173447fe9566d54343d9f740a3cfbdb212cad3abc9551c5fbdd8fbf7",
+  "checks": [
+    {
+      "check": "Najpierw otwarto dwie puste karty",
+      "passed": true
+    },
+    {
+      "check": "Raport zachowuje się po kliknięciu starej karty i F5",
+      "passed": true
+    },
+    {
+      "check": "W drugiej karcie po F5 zapisany, oryginalny PDF otwiera się na stronie 4",
+      "passed": true
+    },
+    {
+      "check": "Edycja różnych rekordów z dwóch kart zachowuje oba",
+      "passed": true
+    },
+    {
+      "check": "Oryginalne pięć warunków",
+      "passed": true
+    },
+    {
+      "check": "Widoczna kontrola odczytu",
+      "passed": true
+    },
+    {
+      "check": "Wszystkie pięć warunków osiągalnych z tabeli weryfikacji",
+      "passed": true
+    },
+    {
+      "check": "K1/K2 i cztery siły widoczne w otwartym oknie",
+      "passed": true
+    },
+    {
+      "check": "Kliknięcie źródła pokazuje oryginalną stronę 4 z 10, z wyrenderowanym obrazem",
+      "passed": true
+    },
+    {
+      "check": "Warunek Obrót pokazuje własne przypadki i dane",
+      "passed": true
+    },
+    {
+      "check": "Obrót otwiera stronę 3 raportu",
+      "passed": true
+    },
+    {
+      "check": "Warunek Nośność podłoża pokazuje własne przypadki i dane",
+      "passed": true
+    },
+    {
+      "check": "Nośność podłoża otwiera stronę 5 raportu",
+      "passed": true
+    },
+    {
+      "check": "Warunek Wymiarowanie trzonu pokazuje własne przypadki i dane",
+      "passed": true
+    },
+    {
+      "check": "Wymiarowanie trzonu otwiera stronę 5 raportu",
+      "passed": true
+    },
+    {
+      "check": "Warunek Stateczność ogólna pokazuje własne przypadki i dane",
+      "passed": true
+    },
+    {
+      "check": "Stateczność ogólna otwiera stronę 10 raportu",
+      "passed": true
+    },
+    {
+      "check": "Dwa oddzielne przypadki przesuwu i wartości źródłowe",
+      "passed": true
+    },
+    {
+      "check": "Brak Hact nie zastępuje K2 wynikiem K1",
+      "passed": true
+    },
+    {
+      "check": "Nie połączono naprężenia 250 i nośności 100 z niezależnych analiz",
+      "passed": true
+    },
+    {
+      "check": "Rozbieżny werdykt GEO5 widoczny użytkownikowi",
+      "passed": true
+    },
+    {
+      "check": "Rozpoznanie dwóch przekrojów i braku ścinania w drugim",
+      "passed": true
+    },
+    {
+      "check": "Sprzeczne 120 i 50% tego samego przypadku stateczności wymagają wyjaśnienia",
+      "passed": true
+    },
+    {
+      "check": "Odczytane z PDF 100,04% widoczne w trybie przekroczenia",
+      "passed": true
+    },
+    {
+      "check": "Wpis ręczny 100,04 procent widoczny jako przekroczenie",
+      "passed": true
+    },
+    {
+      "check": "Wyjaśnienie dopasowane do PDF 20.11-JK.pdf",
+      "passed": true
+    },
+    {
+      "check": "Oba odczyty w wyjaśnieniu mają źródło na str. 4",
+      "passed": true
+    },
+    {
+      "check": "Strona źródłowa dostępna bezpośrednio z wyjaśnienia",
+      "passed": true
+    },
+    {
+      "check": "Wyjaśnienie dopasowane do PDF Przesuw-decyduje-K1.pdf",
+      "passed": true
+    },
+    {
+      "check": "Wyjaśnienie dopasowane do PDF Przesuw-obie-rowne.pdf",
+      "passed": true
+    },
+    {
+      "check": "Wyjaśnienie dopasowane do PDF K2-bez-Hact.pdf",
+      "passed": true
+    },
+    {
+      "check": "Pogorszenie 1 do 5 przekroczeń nie dostaje komunikatu o poprawie",
+      "passed": true
+    },
+    {
+      "check": "Porównanie podaje konkretne niespełnione warunki przed i po zmianie",
+      "passed": true
+    },
+    {
+      "check": "Porównanie z niepełnym przesuwem wstrzymuje ranking",
+      "passed": true
+    },
+    {
+      "check": "Brak wyniku przesuwu jest opisany przy pasku",
+      "passed": true
+    },
+    {
+      "check": "B ma pięć przekroczeń po 100,04% i zerowy rozrzut, A pięć spełnionych; B traci",
+      "passed": true
+    },
+    {
+      "check": "Nowe przekroczenie 100,04% jest widoczne w każdym z pięciu warunków",
+      "passed": true
+    },
+    {
+      "check": "Zamiana A i B daje poprawne pięć spełnionych warunków",
+      "passed": true
+    },
+    {
+      "check": "Zamiana wariantów aktualizuje również interpretację na wykresie",
+      "passed": true
+    },
+    {
+      "check": "Obie zmiany samego kąta φ rozpoznane osobno",
+      "passed": true
+    },
+    {
+      "check": "Zmiana φ i q ma osobną etykietę i obie przyczyny",
+      "passed": true
+    },
+    {
+      "check": "W rankingu tylko kąt, dwie strony i przesuw ok. 5 p.p.",
+      "passed": true
+    },
+    {
+      "check": "Z tabeli można przejść do wyników wybranego raportu",
+      "passed": true
+    },
+    {
+      "check": "Sama kombinacja φ i q nie tworzy żadnego wiersza rankingu",
+      "passed": true
+    },
+    {
+      "check": "Niezmieniony SHA-256 podczas uruchomienia",
+      "passed": true
+    },
+    {
+      "check": "Brak żądań HTTP(S)",
+      "passed": true
+    },
+    {
+      "check": "Brak nieobsłużonych wyjątków JS",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "http": []
+}

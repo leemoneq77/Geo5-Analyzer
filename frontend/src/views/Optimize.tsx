@@ -1,69 +1,75 @@
-import { ArrowRight, Calculator, CheckCircle2, FilePlus2, Loader2, PencilRuler, Upload } from "lucide-react"
-import { useRef, useState } from "react"
+import { Loader2, Upload } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { PageHeader, Section } from "@/components/app"
-import { EffectChart, InfluenceMatrix } from "@/components/charts"
-import { RunEditor } from "@/components/RunEditor"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { analyze, evaluateRules, optimizationPlan, type PlanStep, type RuleResult } from "@/lib/analysis"
-import { importFiles } from "@/lib/importer"
+import { importFiles, refreshReport } from "@/lib/importer"
+import { REVIEW_VERSION } from "@/lib/parser"
 import { navigate, setActive, setComparePair, useActiveRun } from "@/lib/store"
-import type { Run } from "@/lib/types"
+import { CONDITION_KEYS, type ConditionKey, type Run } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { NoRun } from "./Results"
-import { BANDS } from "@/lib/conditions"
-import { ElementDiagram, InfoTip, StatusTiles } from "@/components/visuals"
+import { StatusTiles } from "@/components/visuals"
+import { Geo5Guide } from "@/components/Geo5Guide"
+import { geo5Verification, type Geo5Instruction } from "@/lib/geo5Guide"
+import { FailedSections, TrialAdvice } from "@/components/RepairAdvice"
+import { ReserveReview } from "@/components/ReserveReview"
+import { FailureIndex } from "@/components/FailureIndex"
+import { CONDITIONS } from "@/lib/conditions"
 
-function StepCard({ step, index, reserveKey }: { step: PlanStep; index: number; reserveKey?: PlanStep["effects"][number]["key"] }) {
-  return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <div className="grid md:grid-cols-[220px_1fr]">
-        <div className="flex flex-col items-center justify-center gap-2 border-b bg-muted/30 p-4 md:border-r md:border-b-0">
-          <ElementDiagram element={step.element} direction={step.direction} />
-          <p className="text-center text-xs font-medium">{step.direction === "increase" ? "↑" : "↓"} {step.element}</p>
-        </div>
-        <div className="space-y-4 p-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{index}</span>
-            <p className="font-semibold">{step.title}</p>
-            {step.when && <Badge variant="outline">{step.when}</Badge>}
-            <InfoTip>{step.why}</InfoTip>
-          </div>
-          <p className="text-base font-medium">{step.action}</p>
-          <div>
-            <EffectChart effects={step.effects} intendedKey={step.kind === "reserve" ? reserveKey : undefined} />
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm" style={{ background: BANDS.optimal.color }} />cel zmiany lub więcej zapasu</span>
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[#2a78d6]" />wzrośnie</span>
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm" style={{ background: BANDS.near.color }} />wzrośnie — kontroluj</span>
-              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-muted-foreground/40" />bez zmian</span>
-            </div>
-          </div>
-          {step.rules.length > 0 && <div className="flex flex-wrap gap-1.5">{step.rules.map(r => <Badge key={r} variant="secondary" className="font-mono">{r}</Badge>)}</div>}
-        </div>
-      </div>
-    </Card>
-  )
+function RefreshDimensioning({ run }: { run: Run }) {
+  const [message, setMessage] = useState("Wczytywanie przekrojów z zapisanego PDF…")
+  const initialRun = useRef(run)
+  useEffect(() => {
+    let visible = true
+    void refreshReport(initialRun.current).then(result => {
+      if (visible && !result.ok) setMessage(result.message)
+    })
+    return () => { visible = false }
+  }, [])
+  return <p role="status" className="text-sm text-muted-foreground">{message}</p>
+}
+
+function StepCard({ step, index, run }: { step: PlanStep; index: number; run: Run }) {
+  return <Card id={`step-${step.key}`} tabIndex={-1} className="scroll-mt-16 gap-2 px-6 py-4">
+    <h3 className="font-semibold">{index}. {step.title}</h3>
+    <TrialAdvice run={run} step={step} expanded={index === 1}/>
+  </Card>
+}
+
+function VerifyCondition({ choices }: { choices: { key: ConditionKey; steps: Geo5Instruction[] }[] }) {
+  const [selection, setSelection] = useState(choices[0].key)
+  const current = choices.find(choice => choice.key === selection) ?? choices[0]
+  return <div className="space-y-2">
+    <label className="flex flex-wrap items-center gap-2 text-sm">Warunek do sprawdzenia
+      <select value={current.key} onChange={e => setSelection(e.target.value as ConditionKey)} className="max-w-full rounded-md border border-input bg-background px-2 py-1.5">
+        {choices.map(({ key }) => <option key={key} value={key}>{CONDITIONS[key].name}</option>)}
+      </select>
+    </label>
+    <Geo5Guide key={current.key} steps={current.steps} title="Co wymaga wyjaśnienia" expanded />
+    <Button variant="outline" onClick={() => navigate("results")}>Wróć do wyników raportu</Button>
+  </div>
 }
 
 function RulesTable({ rules }: { rules: RuleResult[] }) {
   return (
     <Table>
-      <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Jeżeli</TableHead><TableHead>To</TableHead><TableHead>W tym wariancie</TableHead></TableRow></TableHeader>
+      <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Kiedy dotyczy</TableHead><TableHead>Co to oznacza</TableHead><TableHead>W tym wariancie</TableHead></TableRow></TableHeader>
       <TableBody>
         {rules.map(r => (
           <TableRow key={r.id} className={cn(!r.active && "text-muted-foreground")}>
             <TableCell className="align-top"><Badge variant={r.active ? "default" : "outline"} className="font-mono">{r.id}</Badge></TableCell>
             <TableCell className="align-top whitespace-normal">{r.condition}</TableCell>
             <TableCell className="align-top whitespace-normal">
-              {r.action}
-              {r.because && <p className="mt-1 text-xs text-muted-foreground">Bo: {r.because}</p>}
+              <p className="whitespace-pre-line">{r.action}</p>
+              {r.because && <p className="mt-1 text-xs text-muted-foreground">{r.because[0].toLocaleUpperCase("pl") + r.because.slice(1)}</p>}
               {r.source && <p className="text-xs text-muted-foreground">Źródło: {r.source}</p>}
             </TableCell>
-            <TableCell className="align-top whitespace-normal">{r.active ? (r.detail || "spełniona") : "nie dotyczy"}</TableCell>
+            <TableCell className="align-top whitespace-normal">{r.active ? (r.detail || "spełniona") : (r.unknown || "nie dotyczy tego wariantu")}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -75,67 +81,56 @@ export function Optimize() {
   const run = useActiveRun()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const [manual, setManual] = useState(false)
   if (!run) return <NoRun />
   const a = analyze(run)
   const rules = evaluateRules(run, a)
   const plan = optimizationPlan(run, a, rules)
+  const steps = plan.steps.filter(step => step.kind !== "reserve")
+  const pending = CONDITION_KEYS.map(key => ({ key, steps: geo5Verification(run, key, a) }))
+    .filter(choice => choice.steps.length > 0)
 
-  const afterAdded = (after: Run) => {
-    setComparePair(run.id, after.id)
-    setActive(after.id)
-    navigate("compare")
-  }
   const loadAfter = async (files: FileList) => {
     setBusy(true)
-    const ok = await importFiles(files, { parentId: run.id })
-    setBusy(false)
-    if (ok[0]) afterAdded(ok[0])
+    try {
+      const [after] = await importFiles(files, { parentId: run.id })
+      if (after) {
+        setComparePair(run.id, after.id)
+        setActive(after.id)
+        navigate("compare")
+      }
+    } finally { setBusy(false) }
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Optymalizacja" description={plan.headline} />
+      <PageHeader title="Optymalizacja" description={a.status === "failed" && a.complete ? undefined : plan.headline} />
+      {run.source === "pdf" && (run.reviewVersion ?? 0) < REVIEW_VERSION && <RefreshDimensioning key={run.id} run={run} />}
 
-      <StatusTiles analysis={a} />
+      <FailureIndex run={run} analysis={a} plan={plan}/>
+      <ReserveReview run={run} analysis={a}/>
+      <StatusTiles analysis={a} run={run} />
+      {(steps.length > 0 || plan.status === "incomplete") && <Section title={plan.status === "fix" ? "Parametry do sprawdzenia w GEO5" : plan.status === "incomplete" ? "Co wymaga wyjaśnienia" : "Opcjonalne zmiany w GEO5"}
+        description={steps.length ? "Możliwe próby dla tego modelu. Wpływ wybranego parametru sprawdzisz, porównując tę samą fazę i kombinację przed zmianą i po niej." : undefined}>
+        {steps.length ? <div className="space-y-3">{steps.map((step, index) =>
+          <StepCard key={run.id + step.title} step={step} index={index + 1} run={run} />)}</div>
+          : pending.length ? <VerifyCondition key={run.id} choices={pending} />
+            : <><p className="text-sm">{plan.hints.join(" ")}</p><Button variant="outline" onClick={() => navigate("results")}>Otwórz wyniki raportu</Button></>
+          }
+      </Section>}
+      <FailedSections run={run}/>
+      {steps.length > 0 && pending.length > 0 && <Section title="Braki i rozbieżności w wynikach">
+        <VerifyCondition key={run.id} choices={pending} />
+      </Section>}
 
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">Kroki poprawy</h2>
-          <InfoTip>Jedna zmiana na przebieg — wtedy wiadomo, co dało efekt. Strzałka nad słupkiem: ↑ wykorzystanie rośnie (mniej zapasu), ↓ maleje (więcej zapasu). Zielona ramka = efekt zamierzony, pomarańczowa = kontroluj ten warunek. Ocena jakościowa — wynik potwierdza przeliczenie w GEO5.</InfoTip>
-        </div>
-        {plan.steps.length === 0 && (
-          <Card className="px-6">
-            <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="size-4 text-emerald-600" />{plan.status === "incomplete" ? "Uzupełnij brakujące wyniki w kroku 1, aby otrzymać plan." : "Nie ma potrzeby zmian — wszystkie warunki są w zakresie celu."}</p>
-          </Card>
-        )}
-        {plan.steps.map((s, i) => <StepCard key={s.title} step={s} index={i + 1} reserveKey={a.reserve[0]?.key} />)}
-
-        <Card className="gap-5 border-dashed px-6">
-          <div className="flex items-center gap-3">
-            <span className="flex size-7 items-center justify-center rounded-full border text-sm font-semibold">{plan.steps.length + 1}</span>
-            <p className="font-semibold">Sprawdź zmianę w GEO5</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {[{ icon: PencilRuler, t: "Zmień model" }, { icon: Calculator, t: "Przelicz i zapisz PDF" }, { icon: Upload, t: "Wczytaj tutaj" }].map((x, i) => (
-              <div key={x.t} className="flex items-center gap-3">
-                {i > 0 && <ArrowRight className="size-4 text-muted-foreground" />}
-                <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><x.icon className="size-4 text-muted-foreground" />{x.t}</div>
-              </div>
-            ))}
-          </div>
-          <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { if (e.target.files) void loadAfter(e.target.files); e.target.value = "" }} />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => input.current?.click()} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Upload />}Wczytaj raport po zmianie</Button>
-            <Button variant="outline" onClick={() => setManual(true)}><FilePlus2 />Wpisz wyniki ręcznie</Button>
-          </div>
-        </Card>
-      </div>
+      <Section title="Porównaj wyniki po zmianie" description="Przelicz wariant w GEO5 i wczytaj nowy PDF, aby porównać go z obecnym raportem.">
+        <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { if (e.target.files?.length) void loadAfter(e.target.files); e.target.value = "" }} />
+        <Button onClick={() => input.current?.click()} disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <Upload />}Wczytaj raport po zmianie</Button>
+      </Section>
 
       <Section title="Dlaczego tak?">
         <Accordion type="multiple">
           <AccordionItem value="active">
-            <AccordionTrigger>Reguły, które zadziałały w tym wariancie ({rules.filter(r => r.active).length})</AccordionTrigger>
+            <AccordionTrigger>Co wynika z liczb w tym wariancie ({rules.filter(r => r.active).length})</AccordionTrigger>
             <AccordionContent><RulesTable rules={rules.filter(r => r.active)} /></AccordionContent>
           </AccordionItem>
           {plan.hints.length > 0 && (
@@ -144,21 +139,13 @@ export function Optimize() {
               <AccordionContent><ul className="list-disc space-y-1 pl-5 text-muted-foreground">{plan.hints.map(h => <li key={h}>{h}</li>)}</ul></AccordionContent>
             </AccordionItem>
           )}
-          <AccordionItem value="influence">
-            <AccordionTrigger>Jak elementy konstrukcji wpływają na warunki</AccordionTrigger>
-            <AccordionContent>
-              <p className="mb-3 text-muted-foreground">Skutek <b>zwiększenia</b> elementu: ++ / + zwiększa zapas warunku, − zmniejsza. Zmniejszenie elementu działa odwrotnie. ▲ warunek ograniczający, ▼ największa rezerwa.</p>
-              <InfluenceMatrix highlight={{ limiting: a.limiting[0]?.key, reserve: a.reserve[0]?.key }} height={340} />
-            </AccordionContent>
-          </AccordionItem>
           <AccordionItem value="all">
-            <AccordionTrigger>Wszystkie reguły: R1–R10 (prowadzący) i A1–A5 (zespół)</AccordionTrigger>
+            <AccordionTrigger>Reguły oceny wyników (R1–R10) i doboru prób (A1–A5)</AccordionTrigger>
             <AccordionContent><RulesTable rules={rules} /></AccordionContent>
           </AccordionItem>
         </Accordion>
       </Section>
 
-      {manual && <RunEditor open onOpenChange={setManual} base={run} onSaved={afterAdded} />}
     </div>
   )
 }

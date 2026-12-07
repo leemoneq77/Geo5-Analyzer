@@ -19,9 +19,11 @@ export async function savePdf(id: string, data: ArrayBuffer) {
       tx.objectStore(STORE).put(data, id)
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
-    })
+      tx.onabort = () => reject(tx.error)
+    }).finally(() => db.close())
+    return true
   } catch {
-    /* brak IndexedDB — podgląd strony nie będzie dostępny */
+    return false
   }
 }
 

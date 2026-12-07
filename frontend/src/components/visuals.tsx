@@ -1,13 +1,12 @@
 import { Info, Scale, ShieldAlert, ShieldCheck, Target, TrendingDown, TrendingUp } from "lucide-react"
 import type { ReactNode } from "react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { fmt, pct, type Analysis, type ConditionRow } from "@/lib/analysis"
-import { BANDS, bandOf, CONDITIONS, type Band } from "@/lib/conditions"
-import type { ConditionKey, Geometry } from "@/lib/types"
+import { fmt, pct, analysisStatusLabel, type Analysis, type ConditionRow } from "@/lib/analysis"
+import { BANDS, bandOf, CONDITIONS } from "@/lib/conditions"
+import type { ConditionKey, Geometry, Run, SectionPoint } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const SCALE_MAX = 110
-const SEGMENTS: Array<[number, number, Band]> = [[0, 60, "strong"], [60, 75, "moderate"], [75, 95, "optimal"], [95, 100, "near"], [100, SCALE_MAX, "fail"]]
 
 /** Ikona ⓘ z objaśnieniem w dymku — tekst tylko na żądanie. */
 export function InfoTip({ children }: { children: ReactNode }) {
@@ -36,16 +35,19 @@ export function LinearMeter({ value, className }: { value: number | null; classN
 }
 
 /** Kafelek warunku: nazwa, wartość, prosty pasek i zapas. */
-export function ConditionTile({ name, row, onClick }: { name: string; row: ConditionRow | undefined; onClick?: () => void }) {
-  const role = row?.limiting ? "ogranicza" : row?.largestReserve ? "rezerwa" : null
+export function ConditionTile({ name, row, onClick, failed }: { name: string; row: ConditionRow | undefined; onClick?: () => void; failed?: boolean }) {
+  const role = failed ? null : row?.limiting ? "najwyższy %" : row?.largestReserve ? "rezerwa" : null
+  const note = failed && (!row || row.u <= 100)
+    ? row ? "Niespełnione dodatkowe sprawdzenie" : "Niespełniony · brak pełnego U"
+    : !row ? "brak wyniku" : row.u > 100 ? `przekroczenie ${fmt(row.u - 100)} p.p.` : `zapas do 100%: ${fmt(row.reserve)} p.p.`
   return (
     <button type="button" onClick={onClick} className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40">
       <p className="min-h-[2.5em] text-sm font-medium leading-tight">{name}</p>
-      <p className="text-3xl font-semibold tabular-nums">{row ? fmt(row.u) : "—"}<span className="ml-1 text-base font-normal text-muted-foreground">%</span></p>
+      <p className="text-3xl font-semibold tabular-nums">{row ? <>{fmt(row.u)}<span className="ml-1 text-base font-normal text-muted-foreground">%</span></> : "—"}</p>
       <LinearMeter value={row?.u ?? null} />
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <p className="text-xs text-muted-foreground tabular-nums">{row ? `zapas ${fmt(row.reserve)} p.p.` : "brak wyniku"}</p>
-        {role && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", role === "ogranicza" ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{role}</span>}
+        <p className={cn("text-xs tabular-nums", failed ? "text-destructive" : "text-muted-foreground")}>{note}</p>
+        {role && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", row?.limiting ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{role}</span>}
       </div>
     </button>
   )
@@ -53,15 +55,19 @@ export function ConditionTile({ name, row, onClick }: { name: string; row: Condi
 
 /* ───────────── Kafelki statusu ───────────── */
 
-export function StatusTiles({ analysis }: { analysis: Analysis }) {
-  const lim = analysis.limiting[0]
+export function StatusTiles({ analysis, run }: { analysis: Analysis; run: Run }) {
+  const failedChecks = analysis.failedKeys.map(key => {
+    const c = run.conditions[key]
+    return key === "nosnosc" && c.extraChecks?.some(check => !check.satisfied && /mimośr/i.test(check.label))
+      ? "Nośność podłoża (mimośród)" : CONDITIONS[key].name
+  })
   const res = analysis.reserve[0]
   const tiles = [
-    { icon: analysis.satisfied ? ShieldCheck : ShieldAlert, tone: analysis.satisfied ? "text-emerald-600" : "text-destructive", label: "Bezpieczeństwo", value: analysis.complete ? (analysis.satisfied ? "spełnia" : "przekroczenie") : "brak danych" },
-    { icon: TrendingUp, tone: "text-foreground", label: "Ogranicza", value: lim ? `${CONDITIONS[lim.key].short} ${fmt(lim.u)} %` : "—" },
-    { icon: TrendingDown, tone: "text-[#2a78d6]", label: "Rezerwa", value: res ? `${CONDITIONS[res.key].short} ${fmt(res.u)} %` : "—" },
-    { icon: Scale, tone: analysis.spread > 30 ? "text-amber-600" : "text-emerald-600", label: "Rozrzut", value: `${fmt(analysis.spread)} p.p.` },
-    { icon: Target, tone: "text-emerald-600", label: "W celu", value: `${analysis.inTarget} / 5` },
+    { icon: analysis.satisfied ? ShieldCheck : ShieldAlert, tone: analysis.satisfied ? "text-emerald-600" : "text-destructive", label: failedChecks.length ? "Do poprawy" : "Ocena warunków", value: failedChecks.join(", ") || analysisStatusLabel[analysis.status] },
+    { icon: TrendingUp, tone: "text-foreground", label: "Najwyższe wykorzystanie procentowe", value: analysis.limiting.map(row => `${CONDITIONS[row.key].short} ${fmt(row.u)}%`).join(", ") || "—" },
+    { icon: TrendingDown, tone: "text-[#2a78d6]", label: "Rezerwa", value: res ? `${CONDITIONS[res.key].short} ${fmt(res.reserve)} p.p.` : "—" },
+    { icon: Scale, tone: analysis.spread > 30 ? "text-amber-600" : "text-emerald-600", label: "Rozrzut", value: analysis.complete ? `${fmt(analysis.spread)} p.p.` : "—" },
+    { icon: Target, tone: "text-muted-foreground", label: "W zakresie docelowym 75–95%", value: `${analysis.inTarget} / 5` },
   ]
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
@@ -70,7 +76,7 @@ export function StatusTiles({ analysis }: { analysis: Analysis }) {
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted"><t.icon className={cn("size-5", t.tone)} /></div>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{t.label}</p>
-            <p className="truncate font-semibold tabular-nums">{t.value}</p>
+            <p className="font-semibold tabular-nums">{t.value}</p>
           </div>
         </div>
       ))}
@@ -157,19 +163,32 @@ export function polygonFromDims(g: Geometry): Array<[number, number]> | null {
   return pts
 }
 
+/** A manual sketch can use dimensions. A report contour requires its original X/Z points. */
+export function wallContour(run: Run): SectionPoint[] {
+  const g = run.geometry
+  const points = run.source === "manual" && !g.points.length ? polygonFromDims(g) ?? [] : g.points
+  if (points.length < 3 || !points.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) return []
+  const twiceArea = points.reduce((sum, [x,z], i) => {
+    const [nextX,nextZ] = points[(i + 1) % points.length]
+    return sum + x * nextZ - nextX * z
+  }, 0)
+  return Number.isFinite(twiceArea) && Math.abs(twiceArea) > 0 ? points : []
+}
+
 /** Dwa przekroje nałożone na siebie: przed (szary kontur) i po (niebieski). */
 export function SectionOverlay({ before, after }: { before: Geometry; after: Geometry }) {
-  const pa = polygonFromDims(before)
-  const pb = polygonFromDims(after)
+  const pa = before.points.length >= 3 ? before.points : polygonFromDims(before)
+  const pb = after.points.length >= 3 ? after.points : polygonFromDims(after)
   if (!pa || !pb) return <p className="py-8 text-center text-sm text-muted-foreground">Brak wymiarów do narysowania przekroju.</p>
   const all = [...pa, ...pb]
   const minX = Math.min(...all.map(p => p[0])) - 0.4
   const maxX = Math.max(...all.map(p => p[0])) + 0.4
+  const minZ = Math.min(...all.map(p => p[1])) - 0.3
   const maxZ = Math.max(...all.map(p => p[1])) + 0.3
   const W = 400
   const s = W / (maxX - minX)
-  const H = (maxZ + 0.3) * s
-  const path = (pts: Array<[number, number]>) => pts.map(([x, z]) => `${(x - minX) * s},${(z + 0.3) * s}`).join(" ")
+  const H = (maxZ - minZ) * s
+  const path = (pts: Array<[number, number]>) => pts.map(([x, z]) => `${(x - minX) * s},${(z - minZ) * s}`).join(" ")
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-[280px] w-full" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Przekrój przed i po zmianie">
@@ -177,44 +196,10 @@ export function SectionOverlay({ before, after }: { before: Geometry; after: Geo
         <polygon points={path(pb)} fill="#2a78d6" fillOpacity={0.18} stroke="#2a78d6" strokeWidth={2} />
       </svg>
       <div className="mt-2 flex justify-center gap-5 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-muted-foreground" />przed</span>
-        <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-[#2a78d6]" />po</span>
+        <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-muted-foreground" />przed · {before.points.length >= 3 ? "punkty GEO5" : "szkic z wymiarów"}</span>
+        <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-[#2a78d6]" />po · {after.points.length >= 3 ? "punkty GEO5" : "szkic z wymiarów"}</span>
       </div>
     </div>
   )
 }
 
-/* ───────────── Wykres hantlowy przed → po ───────────── */
-
-export function Dumbbell({ rows }: { rows: Array<{ key: ConditionKey; name: string; a: number | null; b: number | null; delta: number | null }> }) {
-  const W = 720, left = 150, right = 70, rowH = 42, top = 30
-  const x = (u: number) => left + (Math.min(Math.max(u, 0), SCALE_MAX) / SCALE_MAX) * (W - left - right)
-  const H = top + rows.length * rowH + 24
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Wykorzystanie przed i po zmianie">
-      <defs><marker id="db-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--foreground)" /></marker></defs>
-      {SEGMENTS.map(([a, b, bd]) => <rect key={bd} x={x(a)} y={top - 8} width={x(b) - x(a)} height={rows.length * rowH} fill={BANDS[bd].color} fillOpacity={0.08} />)}
-      {[0, 25, 50, 75, 95, 100].map(v => (
-        <g key={v}>
-          <line x1={x(v)} x2={x(v)} y1={top - 8} y2={top - 8 + rows.length * rowH} stroke="var(--foreground)" strokeOpacity={v === 100 ? 0.5 : 0.12} />
-          <text x={x(v)} y={top - 14} textAnchor="middle" fontSize={12} fill="var(--muted-foreground)">{v}</text>
-        </g>
-      ))}
-      {rows.map((r, i) => {
-        const y = top + i * rowH + rowH / 2 - 8
-        const moved = r.a != null && r.b != null && Math.abs(r.b - r.a) >= 0.3
-        return (
-          <g key={r.key}>
-            <text x={left - 16} y={y + 5} textAnchor="end" fontSize={14} fontWeight={600} fill="var(--foreground)">{r.name}</text>
-            {r.a != null && r.b != null && moved && <line x1={x(r.a)} x2={x(r.b) + (r.b > r.a ? -9 : 9)} y1={y} y2={y} stroke="var(--foreground)" strokeOpacity={0.6} strokeWidth={2} markerEnd="url(#db-arrow)" />}
-            {r.a != null && <circle cx={x(r.a)} cy={y} r={7} fill="var(--card)" stroke="var(--muted-foreground)" strokeWidth={2.5} />}
-            {r.b != null && <circle cx={x(r.b)} cy={y} r={8} fill={BANDS[bandOf(r.b)].color} stroke="var(--card)" strokeWidth={2} />}
-            <text x={W - right + 14} y={y + 5} fontSize={14} fontWeight={700} fill={r.delta == null ? "var(--muted-foreground)" : r.b != null && r.b > 100 ? BANDS.fail.color : "var(--foreground)"}>
-              {r.delta == null ? "—" : Math.abs(r.delta) < 0.05 ? "0" : `${r.delta > 0 ? "+" : ""}${fmt(r.delta)}`}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
-  )
-}

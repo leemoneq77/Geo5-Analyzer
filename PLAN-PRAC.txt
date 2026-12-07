@@ -1,0 +1,68 @@
+GEO5 Analyzer v10 | Plan dalszych prac
+Stan na 7 grudnia 2026 r. • Lista dla zespołu przejmującego aplikację
+
+1. Co możemy już pokazać
+
+Na modelu referencyjnym potwierdziliśmy działanie modułów M1–M20. Dla M20 sprawdziliśmy także porównywanie wariantów. Wszystkie cztery moduły M21–M24 mają implementację i testy programu. Do potwierdzenia ich wyniku inżynierskiego brakuje spójnej serii ponownych obliczeń w GEO5. Bilans do przedstawienia na zajęciach to 20 z 24 potwierdzonych w tym zakresie oraz 4 czekające na pełną próbę.
+
+• M1–M4. Dane projektu, geometria, wprowadzanie i walidacja wyników, w tym odczyt PDF (M3B).
+• M5–M10. Ocena pięciu warunków, ich wykorzystanie i zapas, wskazanie warunku ograniczającego i największej rezerwy.
+• M11–M15. Cel 75–95%, odchylenia od celu, rozrzut, ocena równowagi i wykres.
+• M16–M18. Wykrywanie rezerw, ostrzeżenia i reguły eksperckie. M19–M20. Podpowiedź do następnej iteracji i porównanie dostępnych wyników A/B.
+• M21–M24. Wpływ kąta tarcia zasypki, poziomu wody i obciążenia naziomu oraz ranking wpływu. Poniżej jest plan odbioru.
+
+Punkt kontrolny dla 20.11-JK.pdf. Obrót 47,6%, przesuw 93,5%, nośność podłoża 89,1%, trzon 86,4%, stateczność ogólna 69,0%. Wszystkie pięć sprawdzeń przechodzi, trzy wyniki są w paśmie docelowym. Przesuw zostawia 6,5 p.p. do 100%. Na slajdzie 7 z zajęć stateczność wynosi 70,6%. Na stronie 10 udostępnionego PDF jest 69,0%. W demonstracji odwołujemy się do raportu, który faktycznie wczytano.
+
+W tej wersji sprawdziliśmy instalację od zera, kompilację, odczyt modelu referencyjnego, decyzje, podpowiedzi i porównania. Przeszło 41 przypadków parsera i 17 przypadków wrażliwości w testach programu. Samodzielny HTML przeszedł dwa zestawy w Chromium offline (47 i 12 sprawdzeń). Ich protokoły znajdują się w proby/weryfikacja-v10. Wyniki opisują wymienione pliki i przypadki.
+
+2. Pierwsze zadanie dla osoby z GEO5 | potwierdzić M21–M24
+
+[ ] Ustalcie, który edytowalny plik GEO5 odpowiada 20.11-JK.pdf. Otwórzcie go, przeliczcie ścianę oraz stateczność i wykonajcie świeży eksport z danymi wejściowymi i wszystkimi pięcioma wynikami. Porównajcie geometrię, grunty, wodę, obciążenie i kombinacje z bazą. Jeżeli eksport się różni, zapiszcie tę różnicę. Wszystkie nowe próby porównujcie z tą samą świeżą bazą.
+
+[ ] Zapiszcie sześć oddzielnych kopii bazy. W każdej zmieńcie jeden parametr i wygenerujcie osobny PDF. Poniższe wartości dotyczą wyłącznie badania tego przykładu. Siedem raportów daje pełny test obu kierunków. Wymóg ze slajdu 18 to jednoczesne wczytanie co najmniej trzech iteracji.
+
+Moduł   Gdzie w GEO5 i co zmienić                        Dwie próby dla danych referencyjnych
+M21     Tryby → Grunty, kąt tarcia zasypki FSa             28° → 26° oraz 28° → 30°
+M22     Tryby → Woda, poziom wody za konstrukcją           głębokość 2 m → 1 m oraz 2 m → 3 m
+M23     Tryby → Obciążenie, istniejący wiersz Parking, q   10 kPa → 8 kPa oraz 10 kPa → 12 kPa
+
+Przy wodzie głębokość 1 m oznacza podniesienie zwierciadła o 1 m. Przy obciążeniu zachowajcie położenie, zasięg i typ pasa Parking. Jeżeli ten sam grunt przypisano kilku warstwom, ustalcie, które przypisanie zmieniła edycja. Sprawdźcie, czy ta sama zmiana dotarła również do modelu stateczności ogólnej.
+
+[ ] Druga osoba odczytuje z PDF pięć wyników dla bazy i każdej kopii. Dla każdej komórki zapisuje plik, stronę, przypadek, oba wykorzystania i różnicę w punktach procentowych. W aplikacji wybiera bazę w zakładce Wrażliwość i porównuje 6 × 5 komórek z tym zestawieniem. Różnicę oblicza jako „wynik po zmianie minus wynik bazowy”. Dla M24 sprawdza kolejność według największej wartości bezwzględnej tej różnicy i wskazuje warunek, który o niej zdecydował. Porównujemy z dokładnością wynikającą z zapisu liczb w PDF. Jeśli w jednej serii dostępna jest tylko jedna strona, wniosek dotyczy tej strony. Wpływ spójności c podłoża można ocenić dopiero po uzyskaniu odpowiedniej pary przeliczeń. Jeżeli ma wejść do demonstracji rankingu ze slajdu 18, dołączcie i opiszcie taką parę.
+
+[ ] Sprawdźcie trzy różne sytuacje w tabeli wrażliwości. (1) PDF-y mają identyczne wyniki i różnica wynosi 0. (2) Brakuje pasującej pary, więc różnica jest nieznana. (3) Zmieniono dwa wejścia albo jedno z nich jest nieczytelne, więc przypisanie wyniku jednemu parametrowi wymaga wyjaśnienia. Przykład kontrola-q-plus.pdf z paczki celowo zmienia w danych q z 10 na 12 kPa i zachowuje wyniki pierwowzoru. Pięć zer jest poprawne dla tej pary. Realny wpływ q pokaże nowy eksport z GEO5.
+
+Gotowe, kiedy zespół potrafi wskazać raport źródłowy dla każdej dostępnej komórki i samodzielnie odtworzyć ranking. Niezgodność przypisujemy konkretnemu etapowi: dane w GEO5, odczyt PDF, dopasowanie pary, obliczenie różnicy albo opis na ekranie.
+
+3. Sprawdziany, których nadal potrzebujemy przed oddaniem
+
+[ ] Nowy raport w ciemno. Osoba spoza prac nad parserem przygotowuje wcześniej niewidziany polski PDF z modułu Ściana kątowa. W czystym profilu przeglądarki wczytuje go i porównuje z GEO5 pięć wyników, kombinację decydującą, przekrój, stronę PDF i status. Warto włączyć też drugi raport z inną geometrią lub wersją GEO5. Przy braku wyniku aplikacja powinna wskazać, którego odczytu brakuje. Dla skanu bez warstwy tekstowej sprawdźcie, czy użytkownik dostaje zrozumiały komunikat. Zakres formatu opiszcie w instrukcji.
+
+[ ] Odczyt w trudniejszych przypadkach. Przygotujcie eksport z kilkoma fazami lub kombinacjami, dwoma obciążeniami i więcej niż jednym przekrojem. Sprawdźcie osobno wartość 0, brak pola, „zbrojenie nie jest wymagane” i warunek jawnie niespełniony. Dodatkowo sprawdźcie wartości graniczne 60%, 75%, 95% i 100% oraz wynik minimalnie ponad 100%, który na ekranie może się zaokrąglić do 100,0%. Werdykt ma odpowiadać danym przed zaokrągleniem i jawnym rozstrzygnięciom GEO5.
+
+[ ] Wyniki i Optymalizacja. Dla każdego faktycznie przekroczonego warunku oraz każdego wyniku z rezerwą sprawdźcie, czy wiadomo, który element rozważyć, gdzie jest w bieżącym wariancie GEO5, co użytkownik może zmienić oraz na który drugi warunek ta zmiana może wpłynąć. Przy ścianie z żebrami porównajcie nazwy wiersz po wierszu, zwłaszcza kierunek i stronę prętów, odsadzkę górą lub dołem i samo żebro. Symbol pola może zależeć od wybranego kształtu. Dobra podpowiedź kieruje do konkretnego pola bez zgadywania nowej wartości. Gdy raport nie rozstrzyga strony zbrojenia, aplikacja ma wyjaśnić brakującą informację.
+
+[ ] Przejście od rady do kolejnej próby. Przeliczcie w GEO5 przynajmniej jedną sugestię dotyczącą przekroczenia i jedną dotyczącą rezerwy. Zapiszcie, co zmieniono, co poprawiło się lub pogorszyło w pięciu wynikach i jak zmieniła się ilość materiału, jeśli raport pozwala ją porównać. Na parze 11 → 11-1 przesuw spadł z ok. 109,7% do 93,5%, przy wzroście szerokości podstawy z 2,80 do 3,20 m. To dobry przykład do omówienia kosztu poprawy. W innym modelu efekt danej zmiany wymaga osobnego przeliczenia.
+
+[ ] Porównanie różnych zakresów. Użyjcie pary typu 9 → 9-2, w której jeden raport podaje „zbrojenie tylne”, a drugi rozdziela kierunki i obejmuje żebro. Czytelnik powinien zobaczyć, które wyniki mają odpowiednik, których brakuje i co można ocenić mimo tej różnicy. Sprawdźcie po zamianie A i B, czy wartości zmieniają znak i czy samotne wiersze przechodzą na właściwą stronę. Na parze tego samego modelu z identycznym zakresem sprawdźcie pełne porównanie.
+
+[ ] Reguły do sprawozdania. R1–R10 i pięć reguł własnych są już w kodzie. Dla każdej podajcie warunek uruchomienia, rzeczywiste pole GEO5, uzasadnienie, źródło i przykład, kiedy rada powinna się pojawić lub zniknąć. Reguły własne dotyczą zęba pod stopą, szerokości stopy, pogrubienia trzonu, lżejszej zasypki i zmniejszenia grubości trzonu. Dla A3 sprawdźcie, czy rozpoznano zginanie. Dla A5 pokażcie przypadek, w którym duże wykorzystanie innego warunku zatrzymuje sugestię. Odróżnijcie test wyboru reguły od wyniku po rzeczywistym przeliczeniu sugerowanej zmiany.
+
+[ ] Odbiór na drugim komputerze. Osoba z grupy rozpakowuje ZIP, otwiera HTML offline, importuje model referencyjny, przechodzi do źródłowej strony PDF i ponownie otwiera aplikację. Osobno sprawdza eksport/import JSON oraz ponowne dołączenie PDF. Przetestujcie Chrome lub Edge w konfiguracji używanej na sali. Gotowy protokół dotyczy Chromium na komputerze przygotowującym wydanie.
+
+4. Co oddać i kto może to przejąć
+
+• Osoba z dostępem do GEO5 przygotowuje bazę, serię M21–M23 i krótką metrykę każdej zmiany. Paczka zawiera kod Analyzera i przykładowe PDF-y. Do ponownego przeliczenia konstrukcji potrzebny jest osobno zgodny edytowalny model GEO5.
+• Druga osoba, niezależnie od autora zmian, zapisuje liczby z PDF, sprawdza M24, wykonuje próbę w ciemno i odnotowuje każde odstępstwo. Format pojedynczego zgłoszenia: plik, ekran i przypadek, wynik oczekiwany, wynik aplikacji, strona PDF, sposób powtórzenia.
+• Osoba rozwijająca kod uruchamia testy z instrukcji, naprawia potwierdzone błędy i dodaje po jednym teście odtwarzającym każdy błąd. W pierwszej kolejności poprawia błędny werdykt, błędnie dopasowaną parę albo wskazanie niewłaściwego zbrojenia.
+• Osoba składająca oddanie przygotowuje sprawozdanie z koncepcją, opisem M1–M24 i M3B, tabelą R1–R10 oraz pięcioma własnymi regułami z uzasadnieniem, źródłami geotechnicznymi, opisem użycia AI i wnioskami. Załącza raport z testowania modelu referencyjnego, protokół serii GEO5 i krótką instrukcję uruchomienia. Termin według slajdów 20–21 przypada przed blokiem 5. Na obronę przygotowuje pliki do demonstracji offline i miejsce na nowy raport od prowadzącego.
+
+5. Kierunek rozwoju po odbiorze
+
+1) Poprawiać odczyt na podstawie nowych, zanonimizowanych PDF-ów. Dla każdego potknięcia zachować najmniejszy przykład. Priorytetem jest poprawne wskazanie przyczyny odmiennego wyniku przy wielu fazach, obciążeniach i typach zbrojenia.
+2) Sprawdzić model, w którym dane ściany i obliczeń stateczności różnią się między modułami GEO5. Jeżeli program łączy je w jedną serię, oznaczyć źródło parametrów oddzielnie i ograniczyć wniosek do wyników, które faktycznie można połączyć.
+3) Ułatwić pracę z podobnymi nazwami plików. Przetestować powtórny import identycznego PDF pod inną nazwą oraz dwa różne raporty o tej samej nazwie. Jeśli wybór jest niejednoznaczny, dodać rozpoznawanie treści i wyróżnik, np. datę importu lub różniący się parametr.
+4) Ułatwić przenoszenie projektu. Obecnie rekordy i PDF-y są przechowywane oddzielnie w przeglądarce. Rozważyć wspólny eksport wyników i powiązanych plików, z próbą odtworzenia na drugim komputerze. Osobno ocenić potrzebę historii kolejnych ręcznych korekt tego samego wyniku.
+5) Upraszczać komunikaty na podstawie obserwacji podczas testów. Dobre pytanie do osoby testującej brzmi „Które pole zmienisz w GEO5 i dlaczego?”. Jeżeli trudno odpowiedzieć, poprawić konkretną radę i dopisać przykład kontrolny. Każda nowa reguła powinna działać dzięki danym modelu niezależnie od nazwy PDF.
+
+Podstawa listy: wytyczne projektu GTwB, slajdy 7–19 oraz 20–21, referencyjny 20.11-JK.pdf, kod i powtórzone testy wydania v10.

@@ -1,4 +1,4 @@
-/** Pięć warunków projektowych analizowanych w zadaniu (wytyczne, slajd 7). */
+/** Warunki oceniane dla każdego wariantu ściany. */
 export type ConditionKey = "obrot" | "przesuw" | "nosnosc" | "trzon" | "statecznosc"
 
 export const CONDITION_KEYS: ConditionKey[] = ["obrot", "przesuw", "nosnosc", "trzon", "statecznosc"]
@@ -9,8 +9,21 @@ export interface SourceRef {
   text: string
 }
 
+export interface FailedDimensioningRow {
+  scope: string
+  row: string
+  source: SourceRef
+  sections?: Array<{ location: string; evidence: SourceRef[]; verdicts: SourceRef[] }>
+}
+
 /** Jedno sprawdzenie w danej kombinacji obciążeń, np. przesuw w kombinacji 2. */
 export interface CheckCase {
+  ambiguous?: boolean
+  combinations?: string[]
+  id?: string
+  scopeId?: string
+  actingSource?: SourceRef
+  resistingSource?: SourceRef
   label: string
   utilization: number
   resisting?: number
@@ -22,7 +35,21 @@ export interface CheckCase {
   source?: SourceRef
 }
 
+export interface IncompleteCase {
+  label: string
+  missing: string[]
+  source: SourceRef
+}
+
 export interface ConditionResult {
+  /** Bieżący odczyt PDF dla warunku z korektą, również gdy parser nie wyznaczył U. */
+  pdfUtilization?: number | null
+  unrequiredReinforcement?: Array<{ label: string; source: SourceRef }>
+  reportedSections?: Array<{ label: string; satisfied: boolean; source: SourceRef; observations: SourceRef[] }>
+  correction?: { original: number | null; value: number | null; author: string; reason: string; at: string }
+  incompleteCases?: IncompleteCase[]
+  decisiveId?: string
+  extraChecks?: Array<{ label: string; scopeLabel?: string; satisfied: boolean; source: SourceRef }>
   key: ConditionKey
   /** Wykorzystanie decydujące w % (maksimum z kombinacji). */
   utilization: number | null
@@ -57,8 +84,9 @@ export interface ProfileLayer {
 }
 
 export interface Surcharge {
+  source?: SourceRef
   name: string
-  value: number
+  value: number | null
   value2?: number | null
   action: string
   x: number | null
@@ -105,7 +133,21 @@ export interface Geometry {
   tooth: { width: number; depth: number; x: number } | null
 }
 
+export type SectionPoint = [number, number]
+export interface LayerDrawing {
+  number: number
+  page: number
+  points: SectionPoint[]
+  incomplete?: boolean
+}
+export interface LayerTable {
+  pages: number[]
+  layers: LayerDrawing[]
+}
+
 export interface StemCheck {
+  label?: string
+  source?: SourceRef
   section: string
   reinforcement: string
   asProv: number | null
@@ -145,7 +187,27 @@ export interface Meta {
 
 export type ScenarioKind = "nominal" | "phi-" | "phi+" | "water-" | "water+" | "q-" | "q+" | "c-" | "c+" | "variant" | "none"
 
+export interface TrialPlan {
+  parameter: string
+  path?: string
+  before: string
+  after: string
+  unit: string
+  hypothesis: string
+  condition?: ConditionKey
+  geometryField?: "heel" | "toe"
+  sectionRow?: string
+  location?: string
+  scope?: string
+  source?: SourceRef
+}
+
 export interface Run {
+  failedDimensioningRows?: FailedDimensioningRow[]
+  dimensioningVerdicts?: Array<{ scope: string; row: string; location: string; satisfied: boolean; source: SourceRef }>
+  trialPlan?: TrialPlan
+  testedPlan?: TrialPlan
+  reviewVersion?: number
   id: string
   fileName: string
   importedAt: string
@@ -156,6 +218,9 @@ export interface Run {
   partialFactors: Array<{ group: string; label: string; symbol: string; values: string[] }>
   materials: Array<{ label: string; value: string }>
   geometry: Geometry
+  geometrySource?: SourceRef
+  ribs?: { type: string; source: SourceRef; spacing?: { value: number; source: SourceRef } }
+  layerTables?: LayerTable[]
   soils: Soil[]
   profile: ProfileLayer[]
   waterDepth: number | null
@@ -182,11 +247,12 @@ export interface Run {
 export interface Figure {
   page: number
   box: [number, number, number, number]
-  kind: "wall" | "model" | "image"
+  kind: "wall" | "model" | "image" | "drawing"
   label: string
 }
 
 export interface Issue {
+  source?: SourceRef
   level: "error" | "warning" | "info"
   field?: string
   message: string

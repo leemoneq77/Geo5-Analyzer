@@ -21,11 +21,14 @@ export async function readReport(file: File): Promise<{ run: Run; data: ArrayBuf
       .filter((i): i is typeof i & { str: string; transform: number[]; width: number; height: number } => "str" in i)
       .map(i => ({ str: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: i.height }))
     pages.push(items)
-    graphics.push({ items, ops: (await page.getOperatorList()) as unknown as { fnArray: number[]; argsArray: unknown[][] } })
+    const ops = items.some(it => /^(?:Nazwa|Name)\s*:\s*\S/i.test(it.str.trim()))
+      ? await page.getOperatorList().catch(() => ({ fnArray: [], argsArray: [] }))
+      : { fnArray: [], argsArray: [] }
+    graphics.push({ items, ops: ops as { fnArray: number[]; argsArray: unknown[][] } })
   }
   const run = parseReport(itemsToLines(pages), file.name, doc.numPages)
   try {
-    run.figures = findFigures(graphics, run.geometry)
+    run.figures = findFigures(graphics)
   } catch {
     run.figures = []
   }

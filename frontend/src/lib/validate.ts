@@ -6,7 +6,8 @@ export function parseInput(raw: string): number | null {
   const s = raw.trim().replace(/\s/g, "").replace(/%$/, "").replace(",", ".")
   if (!s) return null
   if (!/^-?\d*\.?\d+$/.test(s)) return NaN
-  return Number(s)
+  const value = Number(s)
+  return Number.isFinite(value) ? value : NaN
 }
 
 /** M4 — walidacja pięciu wykorzystań przed analizą. */
@@ -29,6 +30,7 @@ export function validateUtilizations(values: Record<ConditionKey, string>): { is
 
 /** Walidacja wymiaru geometrii [m]. */
 export function validateLength(label: string, raw: string): Issue | null {
+  if (raw.includes("%")) return { level: "error", message: `${label}: wpisz długość w metrach.` }
   const v = parseInput(raw)
   if (v == null) return null
   if (Number.isNaN(v)) return { level: "error", message: `${label}: „${raw}” nie jest liczbą.` }
