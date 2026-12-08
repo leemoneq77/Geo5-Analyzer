@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react"
 import { applyChanges, parseGuz, verifyWritten, type DimKey, type GuzField, type GuzProject, type ParseOptions, type Patch } from "./guz"
 import { predict, sectionCapacity, type Prediction } from "./guzPredict"
-import { CONDITIONS, TARGET_MAX, TARGET_MIN } from "./conditions"
+import { TARGET_MAX, TARGET_MIN } from "./conditions"
 import { CONDITION_KEYS, type ConditionKey, type Run } from "./types"
 
 export interface Change {
@@ -316,34 +316,27 @@ export function generateProposals(project: GuzProject, base: Record<string, numb
   }
   if (!run) return []
 
-  const u = (p: Prediction, k: ConditionKey) => effective(p, k) ?? 0
-  const maxU = (p: Prediction) => Math.max(...(["obrot", "przesuw", "nosnosc"] as ConditionKey[]).map(k => u(p, k)))
+  const worst = (p: Prediction) => Math.max(...CONDITION_KEYS.map(k => effective(p, k) ?? 0))
+  const nowScore = score(now), nowBand = bandHits(now, run), nowWorst = worst(now)
 
-  /* 1. Pięta: sterowanie obrotem, przesuwem i nośnością. */
+  /* 1. Pięta: długość z najlepszą oceną prognozy (pasmo 75–95%, bez przekroczeń). */
   const heel = field("geom.heel")
   if (heel?.editable) {
     const h0 = cur(heel.id)
-    const trial = (h: number) => predict(project, { ...base, [heel.id]: r2(h) }, run)
-    const limiting = (["obrot", "przesuw", "nosnosc"] as ConditionKey[]).sort((a, b) => u(now, b) - u(now, a))[0]
-    if (maxU(now) >= 92) {
-      // Najkrótsze wydłużenie, po którym największe z trzech wykorzystań spada do ≤ 88%.
-      for (let h = h0 + 0.05; h <= Math.min(heel.max, h0 + 2.5) + 1e-9; h += 0.05) {
-        const p = trial(h)
-        if (maxU(p) <= 88) {
-          push("heel-up", `Pięta ${fmtNum(r2(h))} m`, `${CONDITIONS[limiting].name} ma ${fmtNum(u(now, limiting), 1)}% — blisko górnej granicy pasma 75–95%. Najkrótsze wydłużenie pięty (krok 5 cm), które według prognozy obniża obrót, przesuw i nośność do ≤ 88%.`, { [heel.id]: r2(h) })
-          break
-        }
-      }
-    } else if (maxU(now) < 80) {
-      // Oszczędność: najkrótsza pięta, przy której nic nie przekracza 92%.
-      let best: number | null = null
-      for (let h = h0 - 0.05; h >= Math.max(heel.min, 0.3) - 1e-9; h -= 0.05) { if (maxU(trial(h)) <= 92) best = h; else break }
-      if (best != null) push("heel-down", `Pięta ${fmtNum(r2(best))} m (oszczędność)`, `Największe wykorzystanie obrotu, przesuwu i nośności to ${fmtNum(maxU(now), 1)}%. Krótsza pięta zmniejsza zużycie betonu i gruntu nad płytą, a prognoza utrzymuje te warunki ≤ 92%.`, { [heel.id]: r2(best) })
+    let best: { h: number; p: Prediction; s: number } | null = null
+    for (let h = Math.max(heel.min, 0.3, h0 - 1.5); h <= Math.min(heel.max, h0 + 2.5) + 1e-9; h += 0.05) {
+      const hh = r2(h)
+      if (Math.abs(hh - h0) < 1e-6) continue
+      const p = predict(project, { ...base, [heel.id]: hh }, run)
+      const s = score(p)
+      if (!best || s > best.s + 1e-6 || (Math.abs(s - best.s) <= 1e-6 && Math.abs(hh - h0) < Math.abs(best.h - h0))) best = { h: hh, p, s }
     }
-    // Wariant pośredni: lekkie wydłużenie, gdy warunek ograniczający jest w paśmie, ale blisko 95%.
-    if (maxU(now) >= 88 && maxU(now) < 92) {
-      const h = h0 + 0.1
-      push("heel-small", `Pięta ${fmtNum(r2(h))} m (zapas)`, `Wydłużenie o 10 cm daje większy zapas dla warunku ograniczającego (${CONDITIONS[limiting].name}).`, { [heel.id]: r2(h) })
+    if (best) {
+      const longer = best.h > h0
+      const band = bandHits(best.p, run)
+      push(longer ? "heel-up" : "heel-down", `Pięta ${fmtNum(best.h)} m${longer ? "" : " (krótsza)"}`,
+        `Najlepsza długość pięty według prognozy (sprawdzone ${fmtNum(Math.max(heel.min, 0.3, h0 - 1.5))}–${fmtNum(Math.min(heel.max, h0 + 2.5))} m co 5 cm): w paśmie 75–95% ${nowBand} → ${band} z 5, najwyższe wykorzystanie ${fmtNum(nowWorst, 1)}% → ${fmtNum(worst(best.p), 1)}%.${longer ? "" : " Krótsza pięta to także mniej betonu i wykopu."}`,
+        { [heel.id]: best.h })
     }
   }
 
@@ -375,7 +368,11 @@ export function generateProposals(project: GuzProject, base: Record<string, numb
   const reb = out.find(p => p.key === "rebar")
   if (geo && reb) push("combo", `${geo.title} + ${reb.title.replace("Zbrojenie trzonu ", "zbrojenie ")}`, "Obie zmiany razem — wpływają na różne warunki, więc ich efekty się sumują.", { ...geo.values, ...reb.values })
 
-  return out.sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+  // Tylko zmiany, które poprawiają ocenę i nie zmniejszają liczby warunków w paśmie
+  // (wyjątek: wariant bazowy ma przekroczenie 95% — wtedy liczy się jego usunięcie).
+  return out
+    .filter(p => p.score != null && p.score > nowScore + 0.05 && (bandHits(p.prediction, run) >= nowBand || nowWorst > TARGET_MAX))
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
 }
 
 /** Seria wrażliwości (M21–M23): jedna zmiana na plik względem modelu nominalnego. */

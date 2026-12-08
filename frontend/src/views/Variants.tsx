@@ -108,6 +108,11 @@ export function Variants() {
   return <div className="space-y-6">
     <PageHeader title="Pliki GEO5" description="Warianty pliku źródłowego GEO5 ze zmianami wprowadzonymi przez program, prognoza wyników i porównanie kolejnych iteracji."
       actions={<ImportZone compact />} />
+    <Alert variant="destructive">
+      <TriangleAlert />
+      <AlertTitle>GEO5 nie otwiera jeszcze plików zapisanych przez program</AlertTitle>
+      <AlertDescription>GEO5 zgłasza „błędny CRC pliku” — plik .guz ma sumę kontrolną, której program jeszcze nie umie przeliczyć. Do czasu poprawki traktuj wariant jako listę wartości do wpisania ręcznie w GEO5 (karta „Co zrobić w GEO5” w szczegółach wariantu). Prognozy, oś iteracji i porównanie działają bez zmian.</AlertDescription>
+    </Alert>
     <SourceBar source={source} sources={sources} project={project} runs={runs} />
     {!project ? <Card className="p-6 text-sm text-muted-foreground">{bytes ? "Nie udało się odczytać pliku." : "Wczytywanie pliku…"}</Card> :
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
@@ -398,11 +403,11 @@ function Geo5Checklist({ variant, ownChanges }: { variant: GuzVariant; ownChange
   const all = ownChanges.length ? ownChanges : variant.changes
   return <Alert>
     <TriangleAlert />
-    <AlertTitle>Co zrobić w GEO5 z tym plikiem</AlertTitle>
+    <AlertTitle>Co zrobić w GEO5 z tym wariantem</AlertTitle>
     <AlertDescription>
       <ol className="mt-1 list-decimal space-y-1 pl-5">
-        <li>Otwórz pobrany plik w GEO5 „Ściana kątowa”.</li>
-        <li>Sprawdź, czy GEO5 pokazuje nowe wartości: {all.map(c => <span key={c.fieldId}><b>{c.label}</b> = {fmt(c.after, 2)} {c.unit} <i>({c.geo5})</i>; </span>)}</li>
+        <li>Otwórz w GEO5 „Ściana kątowa” plik źródłowy (pobrany .guz GEO5 odrzuca na razie komunikatem „błędny CRC pliku”) i zapisz go pod nową nazwą.</li>
+        <li>Wpisz ręcznie: {all.map(c => <span key={c.fieldId}><b>{c.label}</b> = {fmt(c.after, 2)} {c.unit} <i>({c.geo5})</i>; </span>)}</li>
         <li>Przelicz kolejno: Weryfikacja, Nośność, Wymiarowanie. W ramce <b>Stateczność</b> uruchom program stateczności ponownie — wyniki w pliku pochodzą jeszcze z wersji źródłowej.</li>
         <li>Wydrukuj raport PDF i wczytaj go przyciskiem „Wczytaj raport PDF z GEO5” powyżej.</li>
       </ol>
