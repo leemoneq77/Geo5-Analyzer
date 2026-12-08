@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
-import { analyze, compare } from "../src/lib/analysis"
-import { outcome, refreshedPdfCondition, stemComparisonNote } from "../src/lib/caseComparison"
-import { dimensioningAdvice } from "../src/lib/dimensioningAdvice"
-import { emptyRun } from "../src/lib/parser"
-import { modelDifferences, multipleInputChanges } from "../src/lib/scenarioReview"
-import { CONDITION_KEYS, type Run } from "../src/lib/types"
+import { analyze } from "../src/domain/assessment/analysis"
+import { compare } from "../src/domain/comparison/compare"
+import { outcome, refreshedPdfCondition, stemComparisonNote } from "../src/domain/comparison/caseComparison"
+import { dimensioningAdvice } from "../src/domain/optimization/dimensioningAdvice"
+import { emptyRun } from "../src/domain/report/parser"
+import { modelDifferences, multipleInputChanges } from "../src/domain/comparison/scenarioReview"
+import { CONDITION_KEYS, type Run } from "../src/domain/types"
 
 const str3 = {page:3,text:"Rozstaw l = 5,00 m"}
 function baseline() {

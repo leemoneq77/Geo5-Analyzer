@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
-import { deriveGeometry, parseReport, type Line } from "../src/lib/parser"
-import { dimensioningAdvice } from "../src/lib/dimensioningAdvice"
-import { analyze, optimizationPlan } from "../src/lib/analysis"
-import { compareScope } from "../src/lib/caseComparison"
-import type { ConditionKey } from "../src/lib/types"
+import { deriveGeometry, parseReport, type Line } from "../src/domain/report/parser"
+import { dimensioningAdvice } from "../src/domain/optimization/dimensioningAdvice"
+import { analyze, optimizationPlan } from "../src/domain/assessment/analysis"
+import { compareScope } from "../src/domain/comparison/caseComparison"
+import type { ConditionKey } from "../src/domain/types"
 
 // Minimalne wycinki testowe reprezentują wyłącznie sprawdzany fragment PDF.
 const line = (text: string, page = 1): Line => ({ page, text })

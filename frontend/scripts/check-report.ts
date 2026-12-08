@@ -4,9 +4,9 @@
  */
 import { readFileSync } from "node:fs"
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs"
-import { analyze, evaluateRules, optimizationPlan } from "../src/lib/analysis"
-import { itemsToLines, parseReport, type TextItemLite } from "../src/lib/parser"
-import { findFigures } from "../src/lib/figures"
+import { analyze, evaluateRules, optimizationPlan } from "../src/domain/assessment/analysis"
+import { itemsToLines, parseReport, type TextItemLite } from "../src/domain/report/parser"
+import { findFigures } from "../src/domain/report/figures"
 
 const file = process.argv[2]
 if (!file) { console.error("Podaj ścieżkę do PDF"); process.exit(1) }

@@ -14,6 +14,7 @@
     "test:decisions": "rolldown scripts/check-decisions.ts -o node_modules/.tmp/test-decisions.mjs --platform node --log-level warn && node node_modules/.tmp/test-decisions.mjs",
     "test:advice": "rolldown scripts/check-wall-advice.ts -o node_modules/.tmp/test-wall-advice.mjs --platform node --log-level warn && node node_modules/.tmp/test-wall-advice.mjs",
     "test:comparison": "rolldown tests/comparison-evidence.ts -o node_modules/.tmp/comparison-evidence.mjs --platform node --log-level warn && node node_modules/.tmp/comparison-evidence.mjs",
+    "test:optimization": "rolldown tests/optimization.ts -o node_modules/.tmp/test-optimization.mjs --platform node --external pdfjs-dist/legacy/build/pdf.mjs --log-level warn && node node_modules/.tmp/test-optimization.mjs",
     "test:sensitivity": "rolldown tests/sensitivity.ts -o node_modules/.tmp/test-sensitivity.mjs --platform node --external pdfjs-dist/legacy/build/pdf.mjs --log-level warn && node node_modules/.tmp/test-sensitivity.mjs"
   },
   "dependencies": {

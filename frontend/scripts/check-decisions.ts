@@ -1,10 +1,11 @@
 import assert from "node:assert/strict"
-import { analyze, compare, dataHints, evaluateRules, fmt, optimizationPlan } from "../src/lib/analysis"
-import { reserveReview } from "../src/lib/reserveReview"
-import { emptyRun } from "../src/lib/parser"
-import { hasFailedSectionForCase } from "../src/lib/dimensioning"
-import { geo5Guide, geo5Verification } from "../src/lib/geo5Guide"
-import { CONDITION_KEYS, type Run } from "../src/lib/types"
+import { analyze, dataHints, evaluateRules, fmt, optimizationPlan } from "../src/domain/assessment/analysis"
+import { compare } from "../src/domain/comparison/compare"
+import { reserveReview } from "../src/domain/optimization/reserveReview"
+import { emptyRun } from "../src/domain/report/parser"
+import { hasFailedSectionForCase } from "../src/domain/report/dimensioning"
+import { geo5Guide, geo5Verification } from "../src/domain/geo5/geo5Guide"
+import { CONDITION_KEYS, type Run } from "../src/domain/types"
 
 function manual(values: Array<number | null>, id = "A") {
   const run = emptyRun(id, "manual")

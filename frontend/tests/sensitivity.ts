@@ -1,10 +1,12 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs"
-import { analyze, compare, sensitivity } from "../src/lib/analysis"
-import { itemsToLines, parseReport } from "../src/lib/parser"
-import { reviewScenario } from "../src/lib/scenarioReview"
-import type { Run } from "../src/lib/types"
+import { analyze } from "../src/domain/assessment/analysis"
+import { compare } from "../src/domain/comparison/compare"
+import { sensitivity } from "../src/domain/sensitivity/sensitivity"
+import { itemsToLines, parseReport } from "../src/domain/report/parser"
+import { reviewScenario } from "../src/domain/comparison/scenarioReview"
+import type { Run } from "../src/domain/types"
 
 // Zbuduj za pomocą rolldown jak skrypt check-report i podaj ścieżkę do 20.11-JK.pdf.
 const file = process.argv[2]

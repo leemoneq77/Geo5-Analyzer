@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
-import { emptyRun, parseReport, REVIEW_VERSION } from "../src/lib/parser"
-import type { CheckCase, ConditionKey, Run } from "../src/lib/types"
-import { wallAdvice } from "../src/lib/wallAdvice"
+import { emptyRun, parseReport, REVIEW_VERSION } from "../src/domain/report/parser"
+import type { CheckCase, ConditionKey, Run } from "../src/domain/types"
+import { wallAdvice } from "../src/domain/optimization/wallAdvice"
 
 const source = { page: 4, text: "Przypadek sprawdzony w PDF" }
 const label = "Analiza 1 · Kombinacja 2"
