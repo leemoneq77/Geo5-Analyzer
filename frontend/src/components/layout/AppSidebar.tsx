@@ -1,4 +1,4 @@
-import { BarChart3, FileStack, FlaskConical, GitCompareArrows, Settings, Wrench, type LucideIcon } from "lucide-react"
+import { BarChart3, FileCog, FileStack, FlaskConical, GitCompareArrows, Settings, Wrench, type LucideIcon } from "lucide-react"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { navigate, useView, type ViewId } from "@/lib/store"
 
@@ -8,14 +8,15 @@ const STEPS: Entry[] = [
   { id: "reports", step: 1, label: "Raporty", hint: "wczytaj warianty", icon: FileStack },
   { id: "results", step: 2, label: "Wyniki", hint: "ocena wariantu", icon: BarChart3 },
   { id: "optimize", step: 3, label: "Optymalizacja", hint: "co zmienić", icon: Wrench },
-  { id: "compare", step: 4, label: "Porównanie", hint: "przed i po zmianie", icon: GitCompareArrows },
+  { id: "variants", step: 4, label: "Pliki GEO5", hint: "warianty .guz i iteracje", icon: FileCog },
+  { id: "compare", step: 5, label: "Porównanie", hint: "przed i po zmianie", icon: GitCompareArrows },
 ]
 
 const EXTRA: Entry[] = [{ id: "sensitivity", label: "Wrażliwość", hint: "φ, woda, naziom", icon: FlaskConical }]
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const VIEW_TITLE: Record<ViewId, string> = {
-  reports: "1. Raporty", results: "2. Wyniki", optimize: "3. Optymalizacja", compare: "4. Porównanie", sensitivity: "Wrażliwość", settings: "Ustawienia",
+  reports: "1. Raporty", results: "2. Wyniki", optimize: "3. Optymalizacja", variants: "4. Pliki GEO5", compare: "5. Porównanie", sensitivity: "Wrażliwość", settings: "Ustawienia",
 }
 
 function Item({ entry, active }: { entry: Entry; active: boolean }) {

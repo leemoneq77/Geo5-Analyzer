@@ -3,7 +3,7 @@ import { toast as sonner } from "sonner"
 import { CONDITION_KEYS, type Run } from "./types"
 import { markRepeatedCaseResults } from "./caseComparison"
 
-export type ViewId = "reports" | "results" | "optimize" | "compare" | "sensitivity" | "settings"
+export type ViewId = "reports" | "results" | "optimize" | "variants" | "compare" | "sensitivity" | "settings"
 export type Theme = "dark" | "light"
 
 interface State {
