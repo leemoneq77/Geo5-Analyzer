@@ -1,12 +1,14 @@
 import { Download, Moon, Sun, Trash2, Upload } from "lucide-react"
 import { useRef } from "react"
 import { PageHeader, Section } from "@/components/common/page"
+import { PageTabs } from "@/components/common/PageTabs"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BANDS, type Band } from "@/domain/assessment/conditions"
 import { clearPdfs } from "@/state/pdfstore"
-import { addRuns, clearRuns, setTheme, toast, useRuns, useTheme, type Theme } from "@/state/store"
+import { switchTheme, type Point } from "@/app/themeTransition"
+import { addRuns, clearRuns, toast, useRuns, useSubTab, useTheme, type Theme } from "@/state/store"
 import { CONDITION_KEYS, type Run } from "@/domain/types"
 
 const MODULES: Array<[string, string]> = [
@@ -17,7 +19,12 @@ const MODULES: Array<[string, string]> = [
   ["Wrażliwość", "wpływ φ zasypki, poziomu wody, obciążenia naziomu i c podłoża, ranking (M21–M24)"],
 ]
 
+const TABS = ["ogolne", "skala", "zakres"] as const
+
 export function Settings() {
+  const [tab, setTab] = useSubTab(TABS, "ogolne")
+  // Punkt ostatniego kliknięcia przełącznika — stamtąd rozchodzi się nowy motyw.
+  const pointer = useRef<Point | undefined>(undefined)
   const theme = useTheme()
   const runs = useRuns()
   const input = useRef<HTMLInputElement>(null)
@@ -55,14 +62,19 @@ export function Settings() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Ustawienia" />
-      <div className="grid gap-6 xl:grid-cols-2">
+    <div className="space-y-10">
+      <PageHeader title="Ustawienia" description="Wygląd aplikacji, kopia danych i skala, według której program ocenia wykorzystanie warunków." />
+      <PageTabs label="Ustawienia" value={tab} onChange={setTab} tabs={[
+        { id: "ogolne", label: "Wygląd i dane" },
+        { id: "skala", label: "Skala oceny" },
+        { id: "zakres", label: "Zakres aplikacji" },
+      ]}>
+      {tab === "ogolne" && <div className="grid gap-8 xl:grid-cols-2">
         <Section title="Wygląd">
           <div className="flex items-center justify-between gap-4">
             <div><p className="text-sm font-medium">Motyw</p><p className="text-sm text-muted-foreground">Zapamiętywany w przeglądarce.</p></div>
-            <Tabs value={theme} onValueChange={v => setTheme(v as Theme)}>
-              <TabsList>
+            <Tabs value={theme} onValueChange={v => switchTheme(v as Theme, pointer.current)}>
+              <TabsList onPointerDown={e => { pointer.current = { x: e.clientX, y: e.clientY } }}>
                 <TabsTrigger value="light"><Sun />Jasny</TabsTrigger>
                 <TabsTrigger value="dark"><Moon />Ciemny</TabsTrigger>
               </TabsList>
@@ -77,29 +89,30 @@ export function Settings() {
             <Button variant="destructive" disabled={!runs.length} onClick={() => { if (confirm("Usunąć wszystkie przebiegi i zapisane PDF-y? Tej operacji nie można cofnąć.")) { if (clearRuns()) { void clearPdfs(); toast("Usunięto dane") } } }}><Trash2 />Usuń wszystko</Button>
           </div>
         </Section>
-      </div>
+      </div>}
 
-      <Section title="Skala interpretacji wykorzystania" description="Celem projektu jest zakres 75–95%. Od 95% wynik zalicza się do grupy blisko granicy. Przy 100% zapas wynosi zero. Powyżej 100% warunek jest niespełniony." contentClassName="px-0">
+      {tab === "skala" && <Section title="Skala interpretacji wykorzystania" description="Celem projektu jest zakres 75–95%. Od 95% wynik zalicza się do grupy blisko granicy. Przy 100% zapas wynosi zero. Powyżej 100% warunek jest niespełniony." contentClassName="px-0 md:px-0">
         <Table>
-          <TableHeader><TableRow><TableHead className="pl-6">Zakres</TableHead><TableHead>Interpretacja</TableHead><TableHead>Zalecenie</TableHead><TableHead className="pr-6">Reguła</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead className="pl-6 md:pl-8">Zakres</TableHead><TableHead>Interpretacja</TableHead><TableHead>Zalecenie</TableHead><TableHead className="pr-6 md:pr-8">Reguła</TableHead></TableRow></TableHeader>
           <TableBody>
             {(Object.keys(BANDS) as Band[]).map(b => (
               <TableRow key={b}>
-                <TableCell className="pl-6 font-medium"><span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ background: BANDS[b].color }} />{BANDS[b].range}</span></TableCell>
+                <TableCell className="pl-6 md:pl-8 font-medium"><span className="inline-flex items-center gap-2"><span className="size-2 rounded-full" style={{ background: BANDS[b].color }} />{BANDS[b].range}</span></TableCell>
                 <TableCell>{BANDS[b].label}</TableCell>
                 <TableCell className="text-muted-foreground">{BANDS[b].hint}</TableCell>
-                <TableCell className="pr-6 font-mono">{BANDS[b].rule}</TableCell>
+                <TableCell className="pr-6 md:pr-8 font-mono">{BANDS[b].rule}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </Section>
+      </Section>}
 
-      <Section title="Zakres aplikacji" contentClassName="px-0">
+      {tab === "zakres" && <Section title="Zakres aplikacji" contentClassName="px-0 md:px-0">
         <Table>
-          <TableBody>{MODULES.map(([v, d]) => <TableRow key={v}><TableCell className="w-48 pl-6 font-medium">{v}</TableCell><TableCell className="pr-6 whitespace-normal text-muted-foreground">{d}</TableCell></TableRow>)}</TableBody>
+          <TableBody>{MODULES.map(([v, d]) => <TableRow key={v}><TableCell className="w-48 pl-6 md:pl-8 font-medium">{v}</TableCell><TableCell className="pr-6 md:pr-8 whitespace-normal text-muted-foreground">{d}</TableCell></TableRow>)}</TableBody>
         </Table>
-      </Section>
+      </Section>}
+      </PageTabs>
     </div>
   )
 }

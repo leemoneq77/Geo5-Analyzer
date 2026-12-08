@@ -7,7 +7,8 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { analyze, analysisStatusLabel } from "@/domain/assessment/analysis"
 import { runName } from "@/domain/iterations/progress"
 import { importFiles } from "@/state/importer"
-import { navigate, setActive, setTheme, useActiveRun, useRuns, useTheme, useView } from "@/state/store"
+import { navigate, setActive, useActiveRun, useRuns, useTheme, useView } from "@/state/store"
+import { centerOf, switchTheme } from "@/app/themeTransition"
 import { VIEW_TITLE, WORKFLOW, stepOf } from "@/app/navigation"
 
 const dot = (status: string) => status === "failed" ? "bg-red-500" : status === "passed" ? "bg-emerald-500" : "bg-amber-500"
@@ -48,7 +49,7 @@ export function AppHeader() {
           e.target.value = ""
         }} />
         <Button size="sm" onClick={() => input.current?.click()} aria-label="Wczytaj raport"><FileUp /><span className="hidden sm:inline">Wczytaj raport</span></Button>
-        <Button variant="ghost" size="icon" className="size-8" aria-label="Przełącz motyw" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+        <Button variant="ghost" size="icon" className="size-8" aria-label="Przełącz motyw" onClick={e => switchTheme(theme === "dark" ? "light" : "dark", centerOf(e.currentTarget))}>
           {theme === "dark" ? <Sun /> : <Moon />}
         </Button>
       </div>

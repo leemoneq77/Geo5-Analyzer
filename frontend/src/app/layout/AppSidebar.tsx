@@ -1,13 +1,23 @@
 import { Check, Settings } from "lucide-react"
+import { motion } from "motion/react"
+import { SPRING } from "@/components/common/motion"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import { KNOWLEDGE, TOOLS, WORKFLOW, type NavEntry } from "@/app/navigation"
 import { navigate, useRuns, useView } from "@/state/store"
 import { cn } from "@/lib/utils"
 
+/** Tło aktywnej pozycji menu — przesuwa się płynnie do nowo wybranej pozycji. */
+function ActiveBackground({ active }: { active: boolean }) {
+  return active ? <motion.span layoutId="sidebar-active" transition={SPRING} aria-hidden="true" className="absolute inset-0 rounded-md bg-sidebar-accent" /> : null
+}
+
+const BUTTON = "relative data-[active=true]:bg-transparent data-[active=true]:hover:bg-transparent"
+
 function Item({ entry, active, done }: { entry: NavEntry; active: boolean; done?: boolean }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={active} tooltip={entry.label} onClick={() => navigate(entry.id)} className="h-auto py-2">
+      <ActiveBackground active={active} />
+      <SidebarMenuButton isActive={active} tooltip={entry.label} onClick={() => navigate(entry.id)} className={cn("h-auto py-2", BUTTON)}>
         {entry.step ? (
           <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold tabular-nums",
             active ? "border-primary bg-primary text-primary-foreground" : done ? "border-emerald-600/50 text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>
@@ -60,7 +70,8 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton isActive={view === "settings"} tooltip="Ustawienia" onClick={() => navigate("settings")}>
+            <ActiveBackground active={view === "settings"} />
+            <SidebarMenuButton isActive={view === "settings"} tooltip="Ustawienia" onClick={() => navigate("settings")} className={BUTTON}>
               <Settings />
               <span>Ustawienia</span>
             </SidebarMenuButton>

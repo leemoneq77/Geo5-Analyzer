@@ -105,3 +105,15 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+/* Zmiana motywu: nowy widok odsłaniany kołem (themeTransition.ts) zamiast domyślnego przenikania. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}

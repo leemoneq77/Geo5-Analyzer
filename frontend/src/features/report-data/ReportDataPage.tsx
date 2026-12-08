@@ -8,7 +8,8 @@ import { HorizontalShare } from "@/components/charts/charts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PageTabs } from "@/components/common/PageTabs"
+import { Stagger } from "@/components/common/motion"
 import { WorkflowNav } from "@/app/layout/WorkflowNav"
 import { fmt, pct } from "@/domain/assessment/analysis"
 import { CONDITIONS } from "@/domain/assessment/conditions"
@@ -16,8 +17,8 @@ import { symbol } from "@/domain/assessment/walkthrough"
 import { surchargeValue } from "@/domain/comparison/scenarioReview"
 import { geo5 } from "@/domain/geo5/geo5Controls"
 import { runName } from "@/domain/iterations/progress"
-import { CONDITION_KEYS, type Run, type SourceRef } from "@/domain/types"
-import { openSource, useActiveRun } from "@/state/store"
+import { CONDITION_KEYS, type ConditionKey, type Run, type SourceRef } from "@/domain/types"
+import { openSource, useActiveRun, useSubTab } from "@/state/store"
 import { ConditionReview, type ReviewSelection } from "./components/ConditionReview"
 import { ReadIssues } from "./components/ReadIssues"
 import { RefreshReport } from "./components/RefreshReport"
@@ -52,7 +53,7 @@ function Geometry({ run }: { run: Run }) {
     ["Pole przekroju (beton na 1 m)", num(g.area, 2, "m²"), "miara zużycia materiału"],
   ]
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <Section title="Przekrój ściany"><ReportGeometry run={run} /></Section>
       <Section title="Wymiary" description={<>Wymiary wyznaczone z punktów geometrii w raporcie {src}. Kolumna po prawej wskazuje pole w GEO5.</>}>
         <div className="overflow-x-auto">
@@ -72,7 +73,7 @@ function Geometry({ run }: { run: Run }) {
 
 function SoilsWater({ run }: { run: Run }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-2">
       <Section className="xl:col-span-2" title="Grunty" description="Parametry gruntów zdefiniowane w modelu (Tryby → Grunty).">
         <DataTable head={["Grunt", "Rodzaj", <>φ<sub>ef</sub> [°]</>, <>c<sub>ef</sub> [kPa]</>, "γ [kN/m³]", <>γ<sub>sat</sub> [kN/m³]</>, "δ [°]"]}
           rows={run.soils.map(s => [s.name, s.type ?? "—", num(s.phi, 1), num(s.c, 1), num(s.gamma, 1), num(s.gammaSat, 1), num(s.delta, 1)])} />
@@ -97,7 +98,7 @@ function LoadsForces({ run }: { run: Run }) {
   const [index, setIndex] = useState(0)
   const table = run.forces[index] ?? run.forces[0]
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-2">
       <Section className="xl:col-span-2" title="Obciążenia naziomu" description="Tryby → Obciążenie.">
         <DataTable head={["Nazwa", "q [kPa]", "Początek x [m]", "Długość [m]", "Działanie", "Głębokość", "Źródło"]}
           rows={run.surcharges.map(s => [s.name, surchargeValue(s) == null ? "do sprawdzenia" : num(s.value) + (s.value2 != null ? ` → ${fmt(s.value2, 2)}` : ""), num(s.x), num(s.length), s.action || "—", s.depth || "—", <SourceLink key="src" runId={run.id} source={s.source} />])}
@@ -122,9 +123,11 @@ function LoadsForces({ run }: { run: Run }) {
 
 function Results({ run, onReview }: { run: Run; onReview: (s: ReviewSelection) => void }) {
   const b = run.bearing, stem = run.stem, st = run.stability
+  const [selected, setSelected] = useState<ConditionKey>("obrot")
   return (
-    <div className="space-y-6">
-      {CONDITION_KEYS.map(key => {
+    <PageTabs pills label="Warunek" value={selected} onChange={setSelected}
+      tabs={CONDITION_KEYS.map(k => ({ id: k, label: CONDITIONS[k].name, badge: run.conditions[k].utilization == null ? "—" : `${fmt(run.conditions[k].utilization!)}%` }))}>
+      {[selected].map(key => {
         const c = run.conditions[key]
         const cases = c.cases
         return (
@@ -164,13 +167,13 @@ function Results({ run, onReview }: { run: Run; onReview: (s: ReviewSelection) =
           </Section>
         )
       })}
-    </div>
+    </PageTabs>
   )
 }
 
 function Settings({ run }: { run: Run }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-2">
       <Section title="Ustawienia obliczeń">
         <div className="divide-y">{run.settings.length ? run.settings.map(s => <KV key={s.label} label={s.label} value={s.value} />) : <p className="text-sm text-muted-foreground">Brak w raporcie.</p>}</div>
       </Section>
@@ -190,11 +193,14 @@ export function ReportDataPage() {
   return run ? <ReportData key={run.id} run={run} /> : <NoRun />
 }
 
+const TABS = ["wyniki", "geometria", "grunty", "obciazenia", "ustawienia"] as const
+
 function ReportData({ run }: { run: Run }) {
   const [review, setReview] = useState<ReviewSelection>(null)
+  const [tab, setTab] = useSubTab(TABS, "wyniki")
   const first: SourceRef = { page: 1, text: "" }
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader eyebrow="Krok 2 z 5" title="Dane z raportu"
         description="Wszystko, co program odczytał z raportu GEO5. Sprawdź, czy liczby zgadzają się z modelem — każda ma odnośnik do strony PDF."
         actions={<>
@@ -203,30 +209,29 @@ function ReportData({ run }: { run: Run }) {
           <Button onClick={() => setReview("overview")}><FileSearch />Sprawdź odczyt wyników</Button>
         </>} />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         <Metric label="Wariant" value={<span className="break-words text-base">{runName(run)}</span>} hint={run.fileName} />
         <Metric label="Zadanie" value={<span className="text-base">{run.meta.task || "—"}</span>} hint={run.meta.author || undefined} />
         <Metric label="Data raportu" value={<span className="text-base">{run.meta.date || "—"}</span>} />
         <Metric label="Program" value={<span className="text-base">{run.meta.program || (run.source === "manual" ? "wpis ręczny" : "—")}</span>} hint={run.meta.version ? `wersja ${run.meta.version}` : undefined} />
         <Metric label="Strony PDF" value={run.source === "pdf" ? run.pageCount : "—"} hint={run.source === "pdf" ? "kliknij „str. N”, aby otworzyć stronę" : undefined} />
-      </div>
+      </Stagger>
 
       <ReadIssues run={run} />
 
-      <Tabs defaultValue="results" className="gap-4">
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="results">Wyniki sprawdzeń</TabsTrigger>
-          <TabsTrigger value="geometry">Geometria</TabsTrigger>
-          <TabsTrigger value="soils">Grunty i woda</TabsTrigger>
-          <TabsTrigger value="loads">Obciążenia i siły</TabsTrigger>
-          <TabsTrigger value="settings">Ustawienia i materiały</TabsTrigger>
-        </TabsList>
-        <TabsContent value="results"><Results run={run} onReview={setReview} /></TabsContent>
-        <TabsContent value="geometry"><Geometry run={run} /></TabsContent>
-        <TabsContent value="soils"><SoilsWater run={run} /></TabsContent>
-        <TabsContent value="loads"><LoadsForces run={run} /></TabsContent>
-        <TabsContent value="settings"><Settings run={run} /></TabsContent>
-      </Tabs>
+      <PageTabs label="Dane z raportu" value={tab} onChange={setTab} tabs={[
+        { id: "wyniki", label: "Wyniki sprawdzeń" },
+        { id: "geometria", label: "Geometria" },
+        { id: "grunty", label: "Grunty i woda" },
+        { id: "obciazenia", label: "Obciążenia i siły" },
+        { id: "ustawienia", label: "Ustawienia i materiały" },
+      ]}>
+        {tab === "wyniki" && <Results run={run} onReview={setReview} />}
+        {tab === "geometria" && <Geometry run={run} />}
+        {tab === "grunty" && <SoilsWater run={run} />}
+        {tab === "obciazenia" && <LoadsForces run={run} />}
+        {tab === "ustawienia" && <Settings run={run} />}
+      </PageTabs>
 
       <WorkflowNav current="data" nextHint="Dane się zgadzają?" />
       <ConditionReview run={run} selection={review} onSelect={setReview} />

@@ -19,11 +19,11 @@ export const STATUS_ICON = {
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3">
-      <span className="flex size-6 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground tabular-nums">{n}</span>
-      <div className="space-y-1 pb-4">
-        <p className="text-sm font-semibold">{title}</p>
-        <div className="text-sm text-muted-foreground">{children}</div>
+    <li className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-4">
+      <span className="flex size-7 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground tabular-nums">{n}</span>
+      <div className="space-y-2 pb-8">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <div className="text-[15px] leading-relaxed text-muted-foreground">{children}</div>
       </div>
     </li>
   )
@@ -34,7 +34,7 @@ export function ConditionWalkthrough({ run, w, onReview }: { run: Run; w: Walkth
   const contour = wallContour(run)
   const others = w.cases.filter(c => c !== w.decisive)
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+    <div className="@container"><div className="grid gap-10 @3xl:grid-cols-[minmax(0,1fr)_260px]">
       <ol>
         <Step n={1} title="Co sprawdza GEO5">
           <p>{w.what}</p>
@@ -74,6 +74,6 @@ export function ConditionWalkthrough({ run, w, onReview }: { run: Run; w: Walkth
         <figure className="rounded-lg border bg-muted/20 p-2 text-foreground"><MechanismPlot contour={contour.length ? contour : undefined} selected={w.key} /><figcaption className="px-1 text-xs text-muted-foreground">{contour.length ? "Przekrój z raportu" : "Przykładowy przekrój"} · mechanizm warunku</figcaption></figure>
         <Button variant="outline" size="sm" className="w-full" onClick={onReview}><FileSearch />Szczegóły odczytu i źródła</Button>
       </div>
-    </div>
+    </div></div>
   )
 }

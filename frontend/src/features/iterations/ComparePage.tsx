@@ -42,7 +42,7 @@ export function Compare() {
 
   if (runs.length < 2) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-10">
         <PageHeader title="Porównanie" description="Ocena, czy zmiana w GEO5 poprawiła projekt." />
         <Card><EmptyState icon={<GitCompareArrows className="size-5" />} title="Potrzebny jest drugi wariant" description="Aby zobaczyć różnicę, wczytaj PDF z drugiego wariantu GEO5. W kroku „Iteracje i postęp” służy do tego „Dodaj kolejną iterację”." action={<Button onClick={() => navigate("optimization")}>Przejdź do optymalizacji</Button>} /></Card>
       </div>
@@ -70,7 +70,7 @@ export function Compare() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader title="Przed i po zmianie"
         actions={<>
           {picker("A", A.id, "Przed")}

@@ -33,7 +33,8 @@ export function UtilizationBands({ rows, goals, onSelect, highlight }: { rows: B
       <div className={cn(ROW, "items-end")}>
         <span className="hidden sm:block" />
         <div className="relative col-span-2 h-5 text-[11px] font-medium text-muted-foreground tabular-nums sm:col-span-1" aria-hidden="true">
-          {TICKS.map(t => <span key={t} className={cn("absolute -translate-x-1/2", t === 100 && "text-red-600 dark:text-red-400", t === TARGET_MAX && "hidden sm:inline")} style={{ left: pos(t) }}>{t}%</span>)}
+          {/* 95% i 100% leżą blisko siebie: pierwszy kończy się na swojej kresce, drugi od niej zaczyna. */}
+          {TICKS.map(t => <span key={t} className={cn("absolute", t === TARGET_MAX ? "-translate-x-full pr-1" : t === 100 ? "pl-1 text-red-600 dark:text-red-400" : "-translate-x-1/2", t === TARGET_MAX && "hidden sm:inline")} style={{ left: pos(t) }}>{t}%</span>)}
         </div>
         <span className="hidden sm:block" /><span className="hidden sm:block" />
       </div>

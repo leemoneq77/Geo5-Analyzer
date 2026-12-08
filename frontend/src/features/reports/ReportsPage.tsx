@@ -1,6 +1,7 @@
 import { ArrowRight, Copy, FilePlus2, Loader2, MoreHorizontal, PencilLine, RotateCcw, ShieldCheck, Trash2, Upload } from "lucide-react"
 import { useRef, useState } from "react"
 import { PageHeader } from "@/components/common/page"
+import { PageTabs, TabIntro } from "@/components/common/PageTabs"
 import { BandPill } from "@/components/common/status"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,23 +15,23 @@ import { iterationChain, runName } from "@/domain/iterations/progress"
 import { CONDITION_KEYS, type Run } from "@/domain/types"
 import { importFiles } from "@/state/importer"
 import { deletePdf } from "@/state/pdfstore"
-import { navigate, removeRun, setActive, useActiveRun, useRuns } from "@/state/store"
+import { navigate, removeRun, setActive, useActiveRun, useRuns, useSubTab } from "@/state/store"
 import { cn } from "@/lib/utils"
 import { RunEditor } from "./components/RunEditor"
 
 /** Pięć kroków pracy z pętlą „zmiana w GEO5 → kolejny raport”. */
 function WorkflowGuide() {
   return (
-    <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Przepływ pracy">
+    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Przepływ pracy">
       {WORKFLOW.map((e, i) => (
         <li key={e.id}>
-          <button type="button" onClick={() => navigate(e.id)} className="group flex h-full w-full flex-col gap-2 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40">
+          <button type="button" onClick={() => navigate(e.id)} className="group flex h-full w-full flex-col gap-3 rounded-xl border bg-card px-5 py-6 text-left transition-colors hover:bg-muted/40">
             <span className="flex items-center justify-between">
               <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{e.step}</span>
               <e.icon className="size-4 text-muted-foreground" />
             </span>
             <span className="font-semibold">{e.label}</span>
-            <span className="text-sm text-muted-foreground">{[
+            <span className="text-sm leading-relaxed text-muted-foreground">{[
               "Wczytaj raport PDF wygenerowany w GEO5 (moduł Ściana kątowa).",
               "Sprawdź, co program odczytał: geometria, grunty, woda, obciążenia, wyniki.",
               "Zobacz pięć warunków nośności krok po kroku, na liczbach z raportu.",
@@ -90,6 +91,8 @@ function ReportRow({ run, runs, active, onEdit, onDerive }: { run: Run; runs: Ru
   )
 }
 
+const TABS = ["lista", "wczytaj", "jak-pracowac"] as const
+
 export function ReportsPage() {
   const runs = useRuns()
   const active = useActiveRun()
@@ -99,62 +102,81 @@ export function ReportsPage() {
   const [editor, setEditor] = useState<{ run: Run | null; base?: Run } | null>(null)
   const empty = runs.length === 0
 
+  const [tab, setTab] = useSubTab(TABS, "lista")
+
   const load = async (files: FileList) => {
     setBusy(true)
     const ok = await importFiles(files)
     setBusy(false)
     if (ok.length === 1) navigate("data")
+    else if (ok.length) setTab("lista")
   }
 
+  const uploader = (
+    <section aria-label="Wczytaj raport" className="space-y-4">
+      <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={e => { if (e.target.files) void load(e.target.files); e.target.value = "" }} />
+      <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+        <button type="button" onClick={() => input.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+          onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); void load(e.dataTransfer.files) }}
+          className={cn("flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-8 py-16 text-sm transition-colors hover:bg-muted/50", drag && "border-foreground/40 bg-muted/50")}>
+          {busy ? <Loader2 className="size-7 animate-spin text-muted-foreground" /> : <Upload className="size-7 text-muted-foreground" />}
+          <span className="text-lg font-medium">{busy ? "Odczytywanie raportu…" : "Przeciągnij raport PDF z GEO5 lub kliknij, aby wybrać"}</span>
+          <span className="text-muted-foreground">Możesz wybrać kilka plików naraz. Kolejne iteracje dodasz w kroku 5.</span>
+        </button>
+        <Button variant="outline" className="h-auto py-4 md:px-8" onClick={() => setEditor({ run: null })}><FilePlus2 />Wpisz wyniki ręcznie</Button>
+      </div>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><ShieldCheck className="size-4" />Pliki zostają w tej przeglądarce. Aplikacja działa offline i niczego nie wysyła.</p>
+    </section>
+  )
+
+  const list = (
+    <section className="space-y-5">
+      <TabIntro title={<>Wczytane raporty <span className="font-normal text-muted-foreground">({runs.length})</span></>}
+        action={<Button variant="outline" onClick={() => setTab("wczytaj")}><Upload />Wczytaj kolejne</Button>}>
+        Kliknij wiersz, aby ocenić raport. Kolumny pokazują wykorzystanie warunków; „W celu” to liczba warunków w zakresie 75–95%.
+      </TabIntro>
+      <div className="rounded-xl border bg-card px-2 py-2">
+        <Table className="[&_td]:py-3.5 [&_th]:h-12">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Raport</TableHead>
+              {CONDITION_KEYS.map(k => <TableHead key={k} className="text-right">{CONDITIONS[k].short}</TableHead>)}
+              <TableHead>Ocena</TableHead>
+              <TableHead className="text-right">W celu</TableHead>
+              <TableHead><span className="sr-only">Akcje</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {runs.map(r => <ReportRow key={r.id} run={r} runs={runs} active={r.id === active?.id}
+              onEdit={() => setEditor({ run: r })} onDerive={() => setEditor({ run: null, base: r })} />)}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex flex-wrap gap-2">{(["strong", "moderate", "optimal", "near", "fail"] as const).map(b => <BandPill key={b} band={b} />)}</div>
+    </section>
+  )
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHeader eyebrow="Krok 1 z 5" title={empty ? "Optymalizacja ściany kątowej na podstawie raportów GEO5" : "Raporty GEO5"}
         description="Każdy raport PDF z GEO5 to jeden wariant ściany. Program odczytuje z niego liczby, ocenia pięć warunków nośności i podpowiada kolejną zmianę. Celem jest wykorzystanie każdego warunku w zakresie 75–95%." />
 
-      <WorkflowGuide />
-
-      <section aria-label="Wczytaj raport" className="space-y-3">
-        <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={e => { if (e.target.files) void load(e.target.files); e.target.value = "" }} />
-        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-          <button type="button" onClick={() => input.current?.click()}
-            onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
-            onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); void load(e.dataTransfer.files) }}
-            className={cn("flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 text-sm transition-colors hover:bg-muted/50", empty ? "py-14" : "py-7", drag && "border-foreground/40 bg-muted/50")}>
-            {busy ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <Upload className="size-6 text-muted-foreground" />}
-            <span className="text-base font-medium">{busy ? "Odczytywanie raportu…" : "Przeciągnij raport PDF z GEO5 lub kliknij, aby wybrać"}</span>
-            <span className="text-muted-foreground">Możesz wybrać kilka plików naraz. Kolejne iteracje dodasz w kroku 5.</span>
-          </button>
-          <Button variant="outline" className="h-auto md:px-6" onClick={() => setEditor({ run: null })}><FilePlus2 />Wpisz wyniki ręcznie</Button>
-        </div>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" />Pliki zostają w tej przeglądarce. Aplikacja działa offline i niczego nie wysyła.</p>
-      </section>
-
-      {!empty && (
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold">Wczytane raporty <span className="font-normal text-muted-foreground">({runs.length})</span></h2>
-            <div className="hidden flex-wrap gap-2 lg:flex">{(["strong", "moderate", "optimal", "near", "fail"] as const).map(b => <BandPill key={b} band={b} short />)}</div>
-          </div>
-          <div className="rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Raport</TableHead>
-                  {CONDITION_KEYS.map(k => <TableHead key={k} className="text-right">{CONDITIONS[k].short}</TableHead>)}
-                  <TableHead>Ocena</TableHead>
-                  <TableHead className="text-right">W celu</TableHead>
-                  <TableHead><span className="sr-only">Akcje</span></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {runs.map(r => <ReportRow key={r.id} run={r} runs={runs} active={r.id === active?.id}
-                  onEdit={() => setEditor({ run: r })} onDerive={() => setEditor({ run: null, base: r })} />)}
-              </TableBody>
-            </Table>
-          </div>
-          <p className="text-xs text-muted-foreground">Kliknij wiersz, aby ocenić raport. Kolumny pokazują wykorzystanie warunków; „W celu” to liczba warunków w zakresie 75–95%.</p>
-        </section>
-      )}
+      {empty ? <>
+        <WorkflowGuide />
+        {uploader}
+      </> : <PageTabs label="Raporty" value={tab} onChange={setTab} tabs={[
+        { id: "lista", label: "Wczytane raporty", badge: runs.length },
+        { id: "wczytaj", label: "Wczytaj raporty" },
+        { id: "jak-pracowac", label: "Jak pracować" },
+      ]}>
+        {tab === "lista" && list}
+        {tab === "wczytaj" && uploader}
+        {tab === "jak-pracowac" && <>
+          <TabIntro title="Pięć kroków pracy">Kroki 4 i 5 powtarzasz, aż wszystkie warunki trafią do zakresu 75–95%. Kliknij krok, aby do niego przejść.</TabIntro>
+          <WorkflowGuide />
+        </>}
+      </PageTabs>}
 
       {active && <WorkflowNav current="start" nextHint={`Wybrany raport: ${runName(active)}`} />}
 

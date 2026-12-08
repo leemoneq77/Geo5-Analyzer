@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { PageHeader, Section } from "@/components/common/page"
+import { PageTabs } from "@/components/common/PageTabs"
 import { Sym } from "@/components/common/source"
 import { BandPill } from "@/components/common/status"
 import { InfluenceMatrix } from "@/components/charts/charts"
@@ -9,6 +10,7 @@ import { evaluateRules } from "@/domain/assessment/analysis"
 import { BANDS, CONDITIONS, type Band } from "@/domain/assessment/conditions"
 import { emptyRun } from "@/domain/report/parser"
 import { CONDITION_KEYS } from "@/domain/types"
+import { useSubTab } from "@/state/store"
 
 const TOC = [
   ["zasady", "Zasady pracy programu"],
@@ -21,26 +23,28 @@ const TOC = [
   ["granice", "Ograniczenia"],
 ] as const
 
-function Block({ id, n, title, children }: { id: string; n: number; title: string; children: ReactNode }) {
-  return <Section className="scroll-mt-20" title={<span id={id} className="flex items-center gap-2"><span className="flex size-7 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{n}</span>{title}</span>}>{children}</Section>
+type TopicId = typeof TOC[number][0]
+
+/** Jeden temat metodyki — widoczny tylko, gdy jest wybrany w liście po lewej. */
+function Block({ id, tab, n, title, children }: { id: TopicId; tab: TopicId; n: number; title: string; children: ReactNode }) {
+  if (id !== tab) return null
+  return <Section title={<span className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{n}</span><span className="text-xl tracking-tight">{title}</span></span>}
+    contentClassName="text-[15px] leading-relaxed [&_li]:leading-relaxed">{children}</Section>
 }
 
 const rules = evaluateRules(emptyRun("metodyka", "manual"))
 
 export function MethodologyPage() {
+  const [tab, setTab] = useSubTab(TOC.map(([id]) => id), "zasady")
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader eyebrow="Wiedza" title="Warunki i metodyka"
         description="Wszystkie zasady, których używa program — od odczytu raportu, przez ocenę pięciu warunków, po plan zmian i ocenę kolejnych iteracji." />
 
-      <nav aria-label="Spis treści" className="rounded-xl border bg-card p-4">
-        <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          {TOC.map(([id, label], i) => <li key={id}><a href={`#${id}`} onClick={e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }) }} className="hover:underline"><span className="text-muted-foreground tabular-nums">{i + 1}.</span> {label}</a></li>)}
-        </ol>
-      </nav>
+      <PageTabs vertical numbered label="Tematy metodyki" value={tab} onChange={setTab} tabs={TOC.map(([id, label]) => ({ id, label }))}>
 
-      <Block id="zasady" n={1} title="Zasady pracy programu">
-        <ol className="list-decimal space-y-2 pl-5 text-sm">
+      <Block tab={tab} id="zasady" n={1} title="Zasady pracy programu">
+        <ol className="list-decimal space-y-4 pl-5">
           <li><b>Liczby tylko z raportu.</b> Program odczytuje wyniki z raportu PDF wygenerowanego w GEO5 (moduł „Ściana kątowa” i „Stateczność zbocza”) albo z wpisu ręcznego. Przy każdej liczbie z PDF podaje numer strony, którą można otworzyć.</li>
           <li><b>Wykorzystanie u</b> to stosunek oddziaływania do oporu (nośności) w procentach. Zapas do granicy to <span className="tabular-nums">100 − u</span> punktów procentowych (p.p.).</li>
           <li><b>Decyduje najgorszy przypadek.</b> Gdy raport zawiera kilka analiz, kombinacji, faz lub przekrojów, o wyniku warunku decyduje przypadek z największym wykorzystaniem.</li>
@@ -49,11 +53,11 @@ export function MethodologyPage() {
         </ol>
       </Block>
 
-      <Block id="warunki" n={2} title="Pięć warunków nośności">
-        <div className="grid gap-4 lg:grid-cols-2">
+      <Block tab={tab} id="warunki" n={2} title="Pięć warunków nośności">
+        <div className="grid gap-5 xl:grid-cols-2">
           {CONDITION_KEYS.map((k, i) => {
             const c = CONDITIONS[k]
-            return <article key={k} className="space-y-2 rounded-lg border p-4 text-sm">
+            return <article key={k} className="space-y-3 rounded-xl border p-6 text-sm">
               <header className="flex flex-wrap items-center gap-2"><span className="font-semibold">{i + 1}. {c.name}</span><Badge variant="outline" className="font-normal">{c.group}</Badge></header>
               <p className="text-muted-foreground">{c.what}</p>
               <p><span className="font-mono"><Sym text={c.formula} /></span> <span className="text-muted-foreground">— {c.formulaText}</span></p>
@@ -64,8 +68,8 @@ export function MethodologyPage() {
         </div>
       </Block>
 
-      <Block id="pasma" n={3} title="Pasma wykorzystania i cel 75–95%">
-        <p className="mb-3 text-sm text-muted-foreground">Cel projektu z wytycznych: każdy warunek w zakresie 75–95%. Poniżej 75% konstrukcja ma niewykorzystany zapas (więcej materiału niż potrzeba), powyżej 95% zapas bezpieczeństwa jest mały, powyżej 100% warunek nie jest spełniony.</p>
+      <Block tab={tab} id="pasma" n={3} title="Pasma wykorzystania i cel 75–95%">
+        <p className="mb-6 text-muted-foreground">Cel projektu z wytycznych: każdy warunek w zakresie 75–95%. Poniżej 75% konstrukcja ma niewykorzystany zapas (więcej materiału niż potrzeba), powyżej 95% zapas bezpieczeństwa jest mały, powyżej 100% warunek nie jest spełniony.</p>
         <Table>
           <TableHeader><TableRow><TableHead>Pasmo</TableHead><TableHead>Zakres</TableHead><TableHead>Znaczenie</TableHead><TableHead>Reguła</TableHead></TableRow></TableHeader>
           <TableBody>{(Object.keys(BANDS) as Band[]).map(b => <TableRow key={b}>
@@ -75,7 +79,7 @@ export function MethodologyPage() {
         </Table>
       </Block>
 
-      <Block id="reguly" n={4} title="Reguły oceny R1–R10">
+      <Block tab={tab} id="reguly" n={4} title="Reguły oceny R1–R10">
         <Table>
           <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Nazwa</TableHead><TableHead>Kiedy działa</TableHead><TableHead>Co oznacza</TableHead></TableRow></TableHeader>
           <TableBody>{rules.filter(r => r.id.startsWith("R")).map(r => <TableRow key={r.id}>
@@ -85,7 +89,7 @@ export function MethodologyPage() {
         </Table>
       </Block>
 
-      <Block id="wlasne" n={5} title="Reguły doboru zmian A1–A5">
+      <Block tab={tab} id="wlasne" n={5} title="Reguły doboru zmian A1–A5">
         <Table>
           <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Zmiana</TableHead><TableHead>Kiedy działa</TableHead><TableHead>Uzasadnienie i źródło</TableHead></TableRow></TableHeader>
           <TableBody>{rules.filter(r => r.id.startsWith("A")).map(r => <TableRow key={r.id}>
@@ -96,8 +100,8 @@ export function MethodologyPage() {
         </Table>
       </Block>
 
-      <Block id="strategia" n={6} title="Jak powstaje plan optymalizacji">
-        <ol className="mb-4 list-decimal space-y-2 pl-5 text-sm">
+      <Block tab={tab} id="strategia" n={6} title="Jak powstaje plan optymalizacji">
+        <ol className="mb-8 list-decimal space-y-4 pl-5">
           <li><b>Cel dla każdego warunku:</b> napraw (u &gt; 100%), obniż (95–100%), utrzymaj (75–95%), podnieś (u &lt; 75%).</li>
           <li><b>Przekroczenia najpierw.</b> Dla niespełnionego warunku program wskazuje konkretne pole w GEO5 na podstawie przypadku, który decyduje o wyniku.</li>
           <li><b>Kierunek wpływu</b> każdej zmiany (pięta, palec, trzon, płyta, ząb, zbrojenie) pochodzi z macierzy poniżej: + zwiększa zapas warunku (wykorzystanie maleje), − zmniejsza zapas.</li>
@@ -108,8 +112,8 @@ export function MethodologyPage() {
         <InfluenceMatrix />
       </Block>
 
-      <Block id="postep" n={7} title="Jak oceniamy postęp iteracji">
-        <ul className="list-disc space-y-2 pl-5 text-sm">
+      <Block tab={tab} id="postep" n={7} title="Jak oceniamy postęp iteracji">
+        <ul className="list-disc space-y-4 pl-5">
           <li><b>Odległość od celu</b> warunku to liczba punktów procentowych poza zakresem 75–95% (0 w zakresie). Odległość iteracji to suma dla pięciu warunków.</li>
           <li><b>Lepsza iteracja</b>: najpierw mniej niespełnionych warunków, potem mniejsza odległość od celu, potem więcej warunków w zakresie. Iteracje bez pełnych pięciu wyników nie biorą udziału w rankingu.</li>
           <li><b>Poprawa warunku</b> oznacza ruch w stronę zakresu 75–95%. Wzrost z 48% do 60% to poprawa, wzrost z 93% do 97% to pogorszenie, zmiana w obrębie zakresu jest neutralna. Zmiany poniżej 0,05 p.p. traktujemy jako brak zmiany.</li>
@@ -117,14 +121,15 @@ export function MethodologyPage() {
         </ul>
       </Block>
 
-      <Block id="granice" n={8} title="Ograniczenia">
-        <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+      <Block tab={tab} id="granice" n={8} title="Ograniczenia">
+        <ul className="list-disc space-y-4 pl-5 text-muted-foreground">
           <li>Macierz wpływu opisuje typowe kierunki zmian dla ściany kątowej. W nietypowym modelu (inne obciążenia, grunty, fazy) kierunek może być inny — wtedy decyduje raport z GEO5, a program pokazuje rozbieżność.</li>
           <li>Szacunki z iteracji są liniowe i dotyczą otoczenia zmierzonego punktu. Duże zmiany wymagają kilku mniejszych kroków.</li>
           <li>Program nie sprawdza wymagań konstrukcyjnych spoza raportu (minimalne wymiary, otulina, rozstaw prętów, warunki wykonawcze).</li>
           <li>Wnioski wymagają weryfikacji przez inżyniera i ponownego przeliczenia w GEO5.</li>
         </ul>
       </Block>
+      </PageTabs>
     </div>
   )
 }

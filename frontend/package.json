@@ -25,6 +25,7 @@
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.1.0",
     "lucide-react": "^1.79.0",
+    "motion": "^15.0.2",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",

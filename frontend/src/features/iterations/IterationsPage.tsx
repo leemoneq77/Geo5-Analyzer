@@ -2,6 +2,8 @@ import { ArrowRight, GitCompareArrows, Link2, Loader2, Star, Unlink, Upload } fr
 import { useRef, useState } from "react"
 import { NoRun } from "@/components/common/NoRun"
 import { PageHeader, Section } from "@/components/common/page"
+import { PageTabs, TabIntro } from "@/components/common/PageTabs"
+import { Stagger } from "@/components/common/motion"
 import { Metric, TREND_STYLE, TrendBadge } from "@/components/common/status"
 import { DeviationBars, IterationLines } from "@/components/charts/progressCharts"
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +16,7 @@ import { BANDS, bandOf, CONDITIONS } from "@/domain/assessment/conditions"
 import { allChains, conditionDelta, iterationChain, progress, runName, TREND_LABEL, type Progress, type Transition, type Trend } from "@/domain/iterations/progress"
 import { CONDITION_KEYS, type Run } from "@/domain/types"
 import { importFiles } from "@/state/importer"
-import { navigate, setActive, setComparePair, updateRun, useActiveRun, useRuns } from "@/state/store"
+import { navigate, setActive, setComparePair, updateRun, useActiveRun, useRuns, useSubTab } from "@/state/store"
 import { cn } from "@/lib/utils"
 
 function AddIteration({ after, compact = false }: { after: Run; compact?: boolean }) {
@@ -31,7 +33,7 @@ function AddIteration({ after, compact = false }: { after: Run; compact?: boolea
       : <button type="button" onClick={() => input.current?.click()}
         onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); e.stopPropagation(); setDrag(false); void load(e.dataTransfer.files) }}
-        className={cn("flex w-full flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-6 py-8 text-sm transition-colors hover:bg-muted/50", drag && "border-foreground/40 bg-muted/50")}>
+        className={cn("flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-12 text-sm transition-colors hover:bg-muted/50", drag && "border-foreground/40 bg-muted/50")}>
         {busy ? <Loader2 className="size-6 animate-spin text-muted-foreground" /> : <Upload className="size-6 text-muted-foreground" />}
         <span className="text-base font-medium">Upuść raport po zmianie w GEO5 lub kliknij, aby wybrać</span>
         <span className="text-muted-foreground">Raport zostanie dodany jako iteracja po „{runName(after)}”. Kilka plików naraz dołączy się w kolejności nazw.</span>
@@ -93,11 +95,11 @@ function ProgressMatrix({ p }: { p: Progress }) {
 function TransitionCard({ t, onDetach, canDetach }: { t: Transition; onDetach: () => void; canDetach: boolean }) {
   const changes = t.input.changes.slice(0, 6)
   return (
-    <li className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-3">
-      <span className={cn("mt-1 flex size-8 items-center justify-center rounded-full text-xs font-semibold", TREND_STYLE[t.verdict])}>{t.to.index}</span>
-      <div className="space-y-3 rounded-xl border bg-card p-4">
+    <li className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-4">
+      <span className={cn("mt-1 flex size-9 items-center justify-center rounded-full text-sm font-semibold", TREND_STYLE[t.verdict])}>{t.to.index}</span>
+      <div className="space-y-5 rounded-xl border bg-card px-6 py-6 md:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold">Iteracja {t.from.index} → {t.to.index}</p>
+          <p className="text-base font-semibold">Iteracja {t.from.index} → {t.to.index}</p>
           <span className="text-sm text-muted-foreground">{runName(t.from.run)} <ArrowRight className="inline size-3.5" /> {runName(t.to.run)}</span>
           <TrendBadge trend={t.verdict} label={t.verdict === "better" ? "projekt bliżej celu" : t.verdict === "worse" ? "projekt dalej od celu" : undefined} className="ml-auto" />
         </div>
@@ -133,8 +135,11 @@ export function IterationsPage() {
   return run ? <Iterations run={run} /> : <NoRun />
 }
 
+const TABS = ["wykres", "odleglosc", "tabela", "historia"] as const
+
 function Iterations({ run }: { run: Run }) {
   const runs = useRuns()
+  const [tab, setTab] = useSubTab(TABS, "wykres")
   const chains = allChains(runs)
   const chain = iterationChain(runs, run.id)
   const p = progress(chain)
@@ -145,6 +150,15 @@ function Iterations({ run }: { run: Run }) {
     : last.failed < first.failed || (last.failed === first.failed && last.deviation < first.deviation - 0.05) ? "better"
       : last.failed > first.failed || last.deviation > first.deviation + 0.05 ? "worse" : "same"
 
+  const detachedSection = detached.length > 0 && <Section title="Dołącz wcześniej wczytany raport" description="Raporty spoza tej ścieżki. Dołączony raport stanie się kolejną iteracją po ostatnim raporcie ścieżki.">
+    <ul className="divide-y">
+      {detached.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+        <span className="text-sm">{runName(r)} <Badge variant="outline" className="ml-1 font-normal">{iterationChain(runs, r.id).length > 1 ? "w innej ścieżce" : "osobny raport"}</Badge></span>
+        <Button size="sm" variant="outline" onClick={() => { updateRun(r.id, { parentId: lastRun.id }); setActive(r.id) }}><Link2 />Dołącz jako iterację {p.iterations.length + 1}</Button>
+      </li>)}
+    </ul>
+  </Section>
+
   const detach = (r: Run) => {
     // Kolejne iteracje odłączanego raportu przechodzą pod jego poprzednika.
     for (const child of runs.filter(x => x.parentId === r.id)) updateRun(child.id, { parentId: r.parentId })
@@ -152,7 +166,7 @@ function Iterations({ run }: { run: Run }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <PageHeader eyebrow="Krok 5 z 5" title="Iteracje i postęp"
         description="Każdy kolejny raport po zmianie w GEO5 to iteracja. Wykresy pokazują, czy zmiany przybliżają ścianę do celu: wszystkie warunki w zakresie 75–95%."
         actions={<>
@@ -163,52 +177,51 @@ function Iterations({ run }: { run: Run }) {
           <AddIteration after={lastRun} compact />
         </>} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Metric label="Iteracje w ścieżce" value={p.iterations.length} hint={`baza: ${runName(first.run)}`} />
         <Metric label="Najlepsza iteracja" value={p.best ? <span className="inline-flex items-center gap-1.5"><Star className="size-4 fill-current" />{p.best.index}. {runName(p.best.run)}</span> : "—"}
           hint={p.best ? `${p.best.inBand}/5 w zakresie · ${fmt(p.best.deviation)} p.p. od celu` : "wymaga pełnych wyników"} />
         <Metric label="Odległość od celu" value={<span className="tabular-nums">{p.iterations.length > 1 ? `${fmt(first.deviation)} → ${fmt(last.deviation)}` : fmt(first.deviation)} <span className="text-sm font-normal text-muted-foreground">p.p.</span></span>}
           hint={p.iterations.length > 1 ? <TrendBadge trend={overall} label={overall === "better" ? "bliżej celu niż baza" : overall === "worse" ? "dalej od celu niż baza" : undefined} /> : "suma odchyleń od zakresu 75–95%"} />
         <Metric label="Warunki w zakresie 75–95%" value={p.iterations.length > 1 ? `${first.inBand}/5 → ${last.inBand}/5` : `${first.inBand}/5`} hint={last.failed ? `niespełnione w ostatniej iteracji: ${last.failed}` : "wszystkie warunki spełnione w ostatniej iteracji"} />
-      </div>
+      </Stagger>
 
       {p.iterations.length < 2 ? (
         <Section title="Dodaj pierwszą iterację" description="Na razie ścieżka zawiera tylko raport bazowy. Wykonaj zmianę z planu optymalizacji w kopii modelu GEO5, przelicz, wygeneruj raport PDF i wczytaj go tutaj.">
           <AddIteration after={lastRun} />
         </Section>
-      ) : <>
-        <Section title="Wykorzystanie warunków w kolejnych iteracjach"
-          description="Każda linia to jeden warunek. Zielony pas to cel 75–95%, czerwona linia — granica 100%. Najedź na punkt, aby zobaczyć zmianę względem poprzedniej iteracji. Ikona w prawym górnym rogu zapisuje wykres jako PNG.">
-          <IterationLines progress={p} />
-        </Section>
+      ) : (
+        <PageTabs label="Widoki postępu" value={tab} onChange={setTab} tabs={[
+          { id: "wykres", label: "Wykres postępu" },
+          { id: "odleglosc", label: "Odległość od celu" },
+          { id: "tabela", label: "Poprawy i pogorszenia" },
+          { id: "historia", label: "Historia zmian", badge: p.transitions.length },
+        ]}>
+          {tab === "wykres" && <Section title="Wykorzystanie warunków w kolejnych iteracjach"
+            description="Każda linia to jeden warunek. Zielony pas to cel 75–95%, czerwona linia — granica 100%. Najedź na punkt, aby zobaczyć zmianę względem poprzedniej iteracji. Ikona w prawym górnym rogu zapisuje wykres jako PNG.">
+            <IterationLines progress={p} height={440} />
+          </Section>}
 
-        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", p.iterations.length <= 4 && "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]")}>
-          <Section title="Odległość od celu" description="Suma punktów procentowych, o które warunki wychodzą poza 75–95%. Im niżej, tym lepiej. ★ najlepsza iteracja, ⚠ przekroczenie 100%.">
+          {tab === "odleglosc" && <Section title="Odległość od celu" description="Suma punktów procentowych, o które warunki wychodzą poza 75–95%. Im krótszy słupek, tym lepiej. ★ najlepsza iteracja, ⚠ przekroczenie 100%.">
             <DeviationBars progress={p} />
-          </Section>
-          <Section title="Poprawy i pogorszenia" description="Zmiana każdego warunku względem poprzedniej iteracji. „Poprawa” oznacza ruch w stronę zakresu 75–95%, a nie samą zmianę liczby.">
+          </Section>}
+
+          {tab === "tabela" && <Section title="Poprawy i pogorszenia" description="Zmiana każdego warunku względem poprzedniej iteracji. „Poprawa” oznacza ruch w stronę zakresu 75–95%, a nie samą zmianę liczby.">
             <ProgressMatrix p={p} />
-          </Section>
-        </div>
+          </Section>}
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">Historia zmian</h2>
-          <ol className="space-y-3">
-            {p.transitions.map(t => <TransitionCard key={t.to.run.id} t={t} canDetach={t.to.run.id === lastRun.id} onDetach={() => detach(t.to.run)} />)}
-          </ol>
-        </section>
+          {tab === "historia" && <>
+            <TabIntro title="Historia zmian">Co zmieniono w modelu między kolejnymi raportami i jak to wpłynęło na pięć warunków.</TabIntro>
+            <ol className="space-y-6">
+              {p.transitions.map(t => <TransitionCard key={t.to.run.id} t={t} canDetach={t.to.run.id === lastRun.id} onDetach={() => detach(t.to.run)} />)}
+            </ol>
+            <Section title="Dodaj kolejną iterację"><AddIteration after={lastRun} /></Section>
+            {detachedSection}
+          </>}
+        </PageTabs>
+      )}
 
-        <Section title="Dodaj kolejną iterację"><AddIteration after={lastRun} /></Section>
-      </>}
-
-      {detached.length > 0 && <Section title="Dołącz wcześniej wczytany raport" description="Raporty spoza tej ścieżki. Dołączony raport stanie się kolejną iteracją po ostatnim raporcie ścieżki.">
-        <ul className="divide-y">
-          {detached.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span>{runName(r)} <Badge variant="outline" className="ml-1 font-normal">{iterationChain(runs, r.id).length > 1 ? "w innej ścieżce" : "osobny raport"}</Badge></span>
-            <Button size="sm" variant="outline" onClick={() => { updateRun(r.id, { parentId: lastRun.id }); setActive(r.id) }}><Link2 />Dołącz jako iterację {p.iterations.length + 1}</Button>
-          </li>)}
-        </ul>
-      </Section>}
+      {p.iterations.length < 2 && detachedSection}
 
       <WorkflowNav current="iterations" />
     </div>

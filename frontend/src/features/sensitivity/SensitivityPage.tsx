@@ -41,7 +41,7 @@ function Series({ nominal, runs }: { nominal: Run; runs: Run[] }) {
   const duplicates = result.roles.filter(r => r.candidates.length > 1)
   const targetConflicts = result.targets.filter(t => t.values.length > 1)
   return <>
-    <Section title="Porównanie danych wejściowych" contentClassName="px-0">
+    <Section title="Porównanie danych wejściowych" contentClassName="px-0 md:px-0">
       <Table>
         <TableHeader><TableRow><TableHead>Przebieg</TableHead><TableHead>Ocena pary z bazą</TableHead><TableHead>Różnice wejść</TableHead></TableRow></TableHeader>
         <TableBody>
@@ -99,7 +99,7 @@ export function Sensitivity() {
   const nominalId = useStore(s => s.nominalId)
   const input = useRef<HTMLInputElement>(null)
   const nominal = runs.find(r => r.id === nominalId)
-  return <div className="space-y-6">
+  return <div className="space-y-10">
     <PageHeader title="Wrażliwość" description="Porównaj wyniki przy zmianie φ o 2°, poziomu wody o 1 m lub q o 20%. Zgodność dotyczy danych wejściowych odczytanych z raportów."
       actions={<>
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={e => { if (e.target.files) void importFiles(e.target.files); e.target.value = "" }}/>

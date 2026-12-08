@@ -6,13 +6,18 @@ GEO5 liczy konstrukcję. Analyzer czyta raport PDF z GEO5, ocenia pięć warunk�
 
 ## Co robi
 
-| Ekran | Do czego służy |
-|---|---|
-| **1. Raporty** | Wczytanie PDF z GEO5 (lub ręczne wpisanie wyników). Program odczytuje pięć wyników, geometrię, grunty, wodę i obciążenia. Przy każdej liczbie podaje stronę PDF, z której pochodzi. |
-| **2. Wyniki** | Wykorzystanie obrotu, przesuwu, nośności podłoża, wymiarowania trzonu i stateczności ogólnej. Zapas do 100%, ranking, warunek ograniczający, największa rezerwa i rozrzut. |
-| **3. Optymalizacja** | Reguły R1–R10 z wytycznych i pięć reguł własnych (A1–A5). Podpowiedź, które pole w GEO5 zmienić w kolejnej próbie, ze zrzutem ekranu GEO5. |
-| **4. Porównanie** | Zestawienie wariantu A i B po zmianie: co się poprawiło, co pogorszyło, czy wszystkie warunki nadal są spełnione. |
-| **Wrażliwość** | Seria raportów ze zmianą jednego parametru (kąt tarcia zasypki, poziom wody, obciążenie naziomu) i ranking wpływu na pięć warunków. |
+Praca przebiega w pięciu krokach. Kroki 4 i 5 powtarza się, aż wszystkie warunki trafią do zakresu 75–95%. Każdy ekran jest podzielony na podzakładki, więc naraz widać jeden temat; adres podzakładki (np. `#/ocena/krok-po-kroku`) można zapisać lub wysłać.
+
+| Ekran | Podzakładki | Do czego służy |
+|---|---|---|
+| **1. Raporty** | Wczytane raporty · Wczytaj raporty · Jak pracować | Wczytanie PDF z GEO5 (lub ręczne wpisanie wyników) i lista wariantów z wykorzystaniem pięciu warunków. |
+| **2. Dane z raportu** | Wyniki sprawdzeń · Geometria · Grunty i woda · Obciążenia i siły · Ustawienia i materiały | Wszystko, co program odczytał z raportu. Przy każdej liczbie jest strona PDF, z której pochodzi. |
+| **3. Ocena warunków** | Przegląd · Warunki krok po kroku · Reguły oceny | Wykorzystanie na tle pasm oceny, macierz stanu, a dla każdego warunku: co sprawdza GEO5 → wzór → liczby z raportu → obliczenie → ocena względem 75–95% → wniosek. |
+| **4. Plan optymalizacji** | Cel dla warunków · Kolejne kroki w GEO5 · Założenia projektu · Jak powstał plan | Cel dla każdego warunku (napraw / obniż / utrzymaj / podnieś) i kolejność zmian w GEO5. Przy każdym kroku: gdzie w GEO5, co poprawi, co może pogorszyć i co sprawdzić po przeliczeniu. |
+| **5. Iteracje i postęp** | Wykres postępu · Odległość od celu · Poprawy i pogorszenia · Historia zmian | Kolejne raporty po zmianach łączą się w ścieżkę. Wykres pięciu warunków w kolejnych iteracjach (zapis do PNG), odległość od celu, tabela popraw i pogorszeń, historia zmian z wykrytym zmienionym parametrem. |
+| **Porównanie A/B** | — | Dwa raporty szczegółowo: co się poprawiło, co pogorszyło, czy wszystkie warunki są nadal spełnione. |
+| **Wrażliwość** | — | Seria raportów ze zmianą jednego parametru (kąt tarcia zasypki, poziom wody, obciążenie naziomu) i ranking wpływu na pięć warunków. |
+| **Warunki i metodyka** | osiem tematów | Wszystkie zasady programu: pięć warunków, pasma, reguły R1–R10 i A1–A5, sposób układania planu i oceny iteracji, ograniczenia. |
 
 ## Sprawdzane warunki
 
@@ -49,46 +54,46 @@ Wytyczne projektu (slajdy 9–19) dzielą wymagania na 24 moduły. Poniżej każ
 | Moduł | Co oznacza | Gdzie w aplikacji |
 |---|---|---|
 | **M1 Metadane** | Zapis nazwy projektu, autorów, daty i nazwy wariantu. | Raporty, edycja wariantu |
-| **M2 Geometria** | Zapis wymiarów ściany: wysokość, szerokość podstawy, pięta, palec, grubość trzonu (z jednostkami). Wymiary są widoczne przy porównaniu wariantów. | Raporty, Wyniki, Porównanie |
+| **M2 Geometria** | Zapis wymiarów ściany: wysokość, szerokość podstawy, pięta, palec, grubość trzonu (z jednostkami). Wymiary są widoczne przy porównaniu wariantów. | Dane z raportu → Geometria, Porównanie A/B |
 | **M3A Wprowadzanie ręczne** | Wpisanie pięciu wykorzystań z klawiatury, bez PDF. Dalej działa pełna analiza. | Raporty → „Wpisz wyniki ręcznie” |
 | **M3B Odczyt PDF** | Automatyczne odczytanie pięciu wyników z raportu GEO5. Przy każdej wartości widać stronę PDF i można ją sprawdzić. | Raporty → Wczytaj raport |
-| **M4 Walidacja** | Wykrywanie braków, złych jednostek, wartości ujemnych i niejednoznacznych odczytów. Wynik powyżej 100% to przekroczenie, a nie błąd danych. | Wyniki, lista problemów z odczytem |
+| **M4 Walidacja** | Wykrywanie braków, złych jednostek, wartości ujemnych i niejednoznacznych odczytów. Wynik powyżej 100% to przekroczenie, a nie błąd danych. | Dane z raportu (uwagi do odczytu, „Sprawdź odczyt wyników”) |
 
 ### B. Analiza wyników
 
 | Moduł | Co oznacza | Gdzie w aplikacji |
 |---|---|---|
-| **M5 Ocena spełnienia** | Czy każdy warunek i cały zestaw są spełnione. Jedno przekroczenie 100% wystarcza, żeby wariant był niespełniony. Sprzeczność z werdyktem GEO5 wymaga sprawdzenia. | Wyniki |
-| **M6 Wykorzystanie** | Wykorzystanie w procentach dla każdego z pięciu warunków. | Wyniki |
-| **M7 Zapas** | `100 − wykorzystanie` w punktach procentowych (p.p.). Wartość ujemna pokazuje, o ile warunek jest przekroczony. | Wyniki |
-| **M8 Ranking** | Warunki ułożone od największego do najmniejszego wykorzystania. | Wyniki |
-| **M9 Warunek ograniczający** | Warunek z najwyższym wykorzystaniem, czyli ten, który ogranicza projekt. W modelu referencyjnym: przesuw 93,5%. | Wyniki |
-| **M10 Największa rezerwa** | Warunek z najniższym wykorzystaniem, czyli tam, gdzie jest najwięcej zapasu. W modelu referencyjnym: obrót 47,6%. | Wyniki |
+| **M5 Ocena spełnienia** | Czy każdy warunek i cały zestaw są spełnione. Jedno przekroczenie 100% wystarcza, żeby wariant był niespełniony. Sprzeczność z werdyktem GEO5 wymaga sprawdzenia. | Ocena warunków |
+| **M6 Wykorzystanie** | Wykorzystanie w procentach dla każdego z pięciu warunków. | Ocena warunków → Przegląd, Warunki krok po kroku |
+| **M7 Zapas** | `100 − wykorzystanie` w punktach procentowych (p.p.). Wartość ujemna pokazuje, o ile warunek jest przekroczony. | Ocena warunków → Przegląd (macierz stanu) |
+| **M8 Ranking** | Warunki ułożone od największego do najmniejszego wykorzystania. | Ocena warunków → Przegląd, Warunki krok po kroku |
+| **M9 Warunek ograniczający** | Warunek z najwyższym wykorzystaniem, czyli ten, który ogranicza projekt. W modelu referencyjnym: przesuw 93,5%. | Ocena warunków → Przegląd |
+| **M10 Największa rezerwa** | Warunek z najniższym wykorzystaniem, czyli tam, gdzie jest najwięcej zapasu. W modelu referencyjnym: obrót 47,6%. | Ocena warunków → Przegląd |
 
 ### C. Ocena jakości i wizualizacja
 
 | Moduł | Co oznacza | Gdzie w aplikacji |
 |---|---|---|
-| **M11 Cel** | Zakres docelowy 75–95% z wytycznych. | Wyniki, wykres |
-| **M12 Odchylenia** | O ile wynik jest poza zakresem docelowym. Przykład: obrót 27,4 p.p. poniżej 75%. | Wyniki |
-| **M13 Rozrzut** | `największe u − najmniejsze u`. W modelu referencyjnym 45,9 p.p. Powyżej 30 p.p. włącza się reguła R8. | Wyniki |
-| **M14 Macierz stanu** | Jedna tabela z pięcioma warunkami: wykorzystanie, zapas, odchylenie od celu i status. | Wyniki |
-| **M15 Wykres słupkowy** | Pięć słupków z wartościami i liniami 60%, 75%, 95% i 100%. Skala obejmuje też wyniki powyżej 100%. | Wyniki |
+| **M11 Cel** | Zakres docelowy 75–95% z wytycznych. | Ocena warunków, Plan optymalizacji → Cel dla warunków |
+| **M12 Odchylenia** | O ile wynik jest poza zakresem docelowym. Przykład: obrót 27,4 p.p. poniżej 75%. | Ocena warunków → Przegląd (macierz stanu), Plan optymalizacji → Cel dla warunków |
+| **M13 Rozrzut** | `największe u − najmniejsze u`. W modelu referencyjnym 45,9 p.p. Powyżej 30 p.p. włącza się reguła R8. | Ocena warunków → Przegląd |
+| **M14 Macierz stanu** | Jedna tabela z pięcioma warunkami: wykorzystanie, zapas, odchylenie od celu i status. | Ocena warunków → Przegląd → Macierz stanu |
+| **M15 Wykres słupkowy** | Pięć słupków z wartościami i liniami 60%, 75%, 95% i 100%. Skala obejmuje też wyniki powyżej 100%. | Ocena warunków → Przegląd (wykorzystanie na tle pasm) |
 
 ### D. Reguły i ostrzeżenia
 
 | Moduł | Co oznacza | Gdzie w aplikacji |
 |---|---|---|
-| **M16 Przewymiarowanie** | Wskazanie warunków z dużą (R3) lub umiarkowaną (R4) rezerwą. | Wyniki, Optymalizacja |
-| **M17 Ostrzeżenia** | Ostrzeżenia o przekroczeniu, bliskości granicy, dużej rezerwie i dużym rozrzucie. Przekroczenie ma pierwszeństwo. | Wyniki, Optymalizacja |
-| **M18 Baza reguł** | Dziesięć reguł prowadzącego (R1–R10) i pięć własnych (A1–A5) z uzasadnieniem. Reguły własne dotyczą zmiany geometrii lub materiału. | Optymalizacja |
+| **M16 Przewymiarowanie** | Wskazanie warunków z dużą (R3) lub umiarkowaną (R4) rezerwą. | Ocena warunków → Reguły oceny, Plan optymalizacji |
+| **M17 Ostrzeżenia** | Ostrzeżenia o przekroczeniu, bliskości granicy, dużej rezerwie i dużym rozrzucie. Przekroczenie ma pierwszeństwo. | Ocena warunków, Plan optymalizacji |
+| **M18 Baza reguł** | Dziesięć reguł prowadzącego (R1–R10) i pięć własnych (A1–A5) z uzasadnieniem. Reguły własne dotyczą zmiany geometrii lub materiału. | Warunki i metodyka, Ocena warunków → Reguły oceny |
 
 ### E. Następny przebieg i porównanie
 
 | Moduł | Co oznacza | Gdzie w aplikacji |
 |---|---|---|
-| **M19 Strategia** | Propozycja następnej próby w GEO5: co zmienić, dlaczego i co sprawdzić po przeliczeniu. Łączy warunek ograniczający, największą rezerwę i aktywne reguły. | Optymalizacja |
-| **M20 Skuteczność iteracji** | Porównanie wariantu A i B po zmianie: różnice pięciu wyników w p.p., zapas, rozrzut i wniosek, czy zmiana pomogła. | Porównanie |
+| **M19 Strategia** | Propozycja następnej próby w GEO5: co zmienić, dlaczego i co sprawdzić po przeliczeniu. Łączy warunek ograniczający, największą rezerwę i aktywne reguły. | Plan optymalizacji → Kolejne kroki w GEO5 |
+| **M20 Skuteczność iteracji** | Porównanie wariantu A i B po zmianie: różnice pięciu wyników w p.p., zapas, rozrzut i wniosek, czy zmiana pomogła. | Iteracje i postęp, Porównanie A/B |
 
 ### F. Analiza wrażliwości
 
@@ -139,6 +144,7 @@ npm run test:decisions
 npm run test:advice
 npm run test:comparison
 npm run test:sensitivity -- ../przyklady/20.11-JK.pdf
+npm run test:optimization -- ../przyklady/20.11-JK.pdf
 npm run check-report -- ../przyklady/20.11-JK.pdf
 npm run lint
 npm run build:single   # tworzy release/GEO5-Analyzer.html
@@ -148,19 +154,25 @@ Test w przeglądarce (Python 3 i Playwright): `python -X utf8 proby/test_ui.py a
 
 ## Struktura
 
-| Katalog / plik | Zawartość |
+Kod jest podzielony na warstwy: logika inżynierska (`domain`) nie zależy od interfejsu, ekrany (`features`) korzystają z niej przez stan aplikacji (`state`).
+
+| Katalog | Zawartość |
 |---|---|
-| `frontend/src/lib/parser.ts` | Odczyt raportu PDF: fazy, kombinacje, przekroje, wyniki. |
-| `frontend/src/lib/analysis.ts` | Progi, ranking, reguły R1–R10 i A1–A5, plan następnej próby, wrażliwość. |
-| `frontend/src/lib/wallAdvice.ts`, `dimensioningAdvice.ts`, `reserveReview.ts` | Rady dotyczące geometrii, zbrojenia i rezerw. |
-| `frontend/src/lib/geo5Controls.ts` | Ścieżki i nazwy pól w GEO5. |
-| `frontend/src/views`, `frontend/src/components` | Ekrany aplikacji. |
+| `frontend/src/app/` | Powłoka aplikacji: układ, menu boczne, nagłówek, kroki przepływu pracy (`navigation.ts`). |
+| `frontend/src/features/` | Ekrany, po jednym folderze: `reports`, `report-data`, `assessment`, `optimization`, `iterations` (też Porównanie A/B), `sensitivity`, `methodology`, `settings`. |
+| `frontend/src/domain/report/` | Odczyt raportu PDF (`parser.ts`), walidacja, rysunki, wymiarowanie. |
+| `frontend/src/domain/assessment/` | Pasma wykorzystania, reguły R1–R10 i A1–A5 (`analysis.ts`), rozpisanie warunku krok po kroku (`walkthrough.ts`). |
+| `frontend/src/domain/optimization/` | Strategia zmian (`strategy.ts`): cele warunków, ocena zmian, odblokowanie, szacunek z iteracji; rady dotyczące geometrii, zbrojenia i rezerw. |
+| `frontend/src/domain/iterations/` | Ścieżki iteracji, miary postępu, wykrywanie zmienionego parametru (`progress.ts`). |
+| `frontend/src/domain/comparison/`, `sensitivity/`, `geo5/` | Porównanie A/B, analiza wrażliwości, ścieżki i nazwy pól w GEO5. |
+| `frontend/src/state/` | Stan aplikacji, adresy ekranów, zapis w przeglądarce, import raportów. |
+| `frontend/src/components/` | Wspólne elementy: wykresy (ECharts), podzakładki, statusy, komponenty shadcn/ui. |
 | `frontend/scripts`, `frontend/tests`, `proby/` | Testy regresyjne i protokoły odbioru. |
 | `przyklady/` | Raport referencyjny i 19 plików kontrolnych (braki, konflikty, warianty). |
 | `plan-projektu/` | Założenia projektu, wymagania M1–M24, reguły eksperckie, harmonogram. |
 | [PLAN-PRAC.txt](PLAN-PRAC.txt) | Stan modułów i lista zadań przed oddaniem. |
 
-Stos: React, TypeScript, Vite, Tailwind CSS, pdf.js. Całość działa w przeglądarce.
+Stos: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, ECharts, Motion (animacje), pdf.js. Całość działa w przeglądarce i buduje się do jednego pliku HTML. Ten zestaw zostaje, bo pozwala czytać PDF bez serwera i oddać aplikację jako plik działający offline; framework z serwerem (np. Next.js, Streamlit) wymagałby instalacji i przepisania przetestowanego parsera bez korzyści dla użytkownika.
 
 ## Stan
 

@@ -1,4 +1,5 @@
 import { Upload } from "lucide-react"
+import { MotionConfig, motion } from "motion/react"
 import { useEffect, useRef, useState, type JSX } from "react"
 import { AppHeader } from "@/app/layout/AppHeader"
 import { AppSidebar } from "@/app/layout/AppSidebar"
@@ -15,6 +16,7 @@ import { SourcePreview } from "@/features/report-data/components/SourcePreview"
 import { ReportsPage } from "@/features/reports/ReportsPage"
 import { Sensitivity } from "@/features/sensitivity/SensitivityPage"
 import { Settings } from "@/features/settings/SettingsPage"
+import { EASE_OUT } from "@/components/common/motion"
 import { importFiles } from "@/state/importer"
 import { navigate, useTheme, useView, type ViewId } from "@/state/store"
 
@@ -66,13 +68,18 @@ export function App() {
   const View = views[id]
   useEffect(() => { window.scrollTo({ top: 0 }) }, [id])
   return (
+    <MotionConfig reducedMotion="user">
     <TooltipProvider delayDuration={200}>
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
           <AppHeader />
           <main className="flex-1 px-5 py-8 sm:px-8 md:py-12 lg:px-12">
-            <div className="mx-auto w-full max-w-[1240px]"><View key={id} /></div>
+            {/* Przejście między ekranami: nowy ekran wsuwa się delikatnie od dołu. */}
+            <motion.div key={id} className="mx-auto w-full max-w-[1240px]"
+              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, ease: EASE_OUT }}>
+              <View />
+            </motion.div>
           </main>
         </SidebarInset>
         <SourcePreview />
@@ -80,5 +87,6 @@ export function App() {
         <DropOverlay />
       </SidebarProvider>
     </TooltipProvider>
+    </MotionConfig>
   )
 }
