@@ -1,5 +1,5 @@
 import ReactECharts from "echarts-for-react"
-import type { EChartsOption } from "echarts"
+import type { EChartsOption, EChartsType as EChartsInstance } from "echarts"
 import { useMemo } from "react"
 import { useTheme } from "@/state/store"
 
@@ -48,7 +48,7 @@ export function baseOption(t: ChartTokens): EChartsOption {
   }
 }
 
-export function Chart({ option, height = 320, className = "", onClick }: { option: EChartsOption; height?: number; className?: string; onClick?: (p: { data?: unknown; name?: string; seriesName?: string; value?: unknown }) => void }) {
+export function Chart({ option, height = 320, className = "", onClick, onReady }: { option: EChartsOption; height?: number; className?: string; onReady?: (chart: EChartsInstance) => void; onClick?: (p: { data?: unknown; name?: string; seriesName?: string; value?: unknown }) => void }) {
   const theme = useTheme()
   return (
     <ReactECharts
@@ -60,6 +60,7 @@ export function Chart({ option, height = 320, className = "", onClick }: { optio
       className={className}
       opts={{ renderer: "svg" }}
       onEvents={onClick ? { click: onClick } : undefined}
+      onChartReady={onReady}
     />
   )
 }
