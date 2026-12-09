@@ -109,7 +109,7 @@ export function IterationLines({ progress, height = 380 }: { progress: Progress;
         label: endLabel && i === last ? { show: true, position: "right" as const, distance: 10, offset: [0, labelShift[k] ?? 0], color: colors[si], fontWeight: 600, fontSize: 11, formatter: `${CONDITIONS[k].short} ${fmt(m.u[k])}%` } : undefined,
       })),
       ...(withMarks ? {
-        markArea: { silent: true, itemStyle: { color: BANDS.optimal.color, opacity: 0.12 }, label: { show: true, position: "insideTopLeft" as const, color: t.dim, fontSize: 10, formatter: "cel 75–95%" }, data: [[{ yAxis: TARGET_MIN }, { yAxis: TARGET_MAX }]] as never },
+        markArea: { silent: true, itemStyle: { color: BANDS.optimal.color, opacity: 0.12 }, data: [[{ yAxis: TARGET_MIN }, { yAxis: TARGET_MAX }]] as never },
         markLine: { silent: true, symbol: "none", lineStyle: { color: BANDS.fail.color, type: "solid" as const, width: 1.5 }, label: { formatter: "100% granica", color: BANDS.fail.color, fontSize: 10, position: "insideEndTop" as const }, data: [{ yAxis: 100 }] as never },
       } : {}),
     }
