@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, CircleHelp, Minus } from "lucide-react"
 import type { ReactNode } from "react"
+import { InfoTip } from "@/components/common/visuals"
 import { fmt } from "@/domain/assessment/analysis"
 import { BANDS, type Band } from "@/domain/assessment/conditions"
 import { TREND_LABEL, type Trend } from "@/domain/iterations/progress"
@@ -59,10 +60,10 @@ export function Verdict({ tone, icon, title, children, aside }: { tone: keyof ty
 }
 
 /** Kafelek z jedną liczbą (proporcjonalne cyfry, etykieta nad wartością). */
-export function Metric({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode }) {
+export function Metric({ label, value, hint, icon, info }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; info?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card px-5 py-5 md:px-6">
-      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{icon}{label}</p>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{icon}{label}{info && <InfoTip>{info}</InfoTip>}</p>
       <p className="text-2xl font-semibold leading-tight">{value}</p>
       {hint && <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>}
     </div>

@@ -5,6 +5,7 @@ import { FadeIn, SPRING, Stagger } from "@/components/common/motion"
 import { NoRun } from "@/components/common/NoRun"
 import { PageHeader, Section } from "@/components/common/page"
 import { PageTabs, TabIntro } from "@/components/common/PageTabs"
+import { InfoTip } from "@/components/common/visuals"
 import { BandPill, Metric, Verdict } from "@/components/common/status"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,7 @@ import { FailedSections } from "@/features/optimization/components/RepairAdvice"
 import { useActiveRun, useSubTab } from "@/state/store"
 import { cn } from "@/lib/utils"
 import { ConditionWalkthrough, STATUS_ICON } from "./components/ConditionWalkthrough"
+import { RULE_INFO } from "./ruleInfo"
 import { UtilizationBands } from "./components/UtilizationBands"
 
 const SEVERITY: Record<RuleResult["severity"], string> = {
@@ -32,7 +34,7 @@ function RulesList({ rules }: { rules: RuleResult[] }) {
     <ul className="grid gap-4 md:grid-cols-2">
       {active.map(r => (
         <li key={r.id} className={cn("space-y-2 rounded-xl border p-5 text-sm leading-relaxed", SEVERITY[r.severity])}>
-          <p className="flex items-center gap-2 text-base font-semibold"><Badge variant="outline" className="font-mono">{r.id}</Badge>{r.title}</p>
+          <p className="flex items-center gap-2 text-base font-semibold"><Badge variant="outline" className="font-mono">{r.id}</Badge>{r.title}{RULE_INFO[r.id] && <InfoTip>{RULE_INFO[r.id]}</InfoTip>}</p>
           <p className="text-muted-foreground">Gdy: {r.condition}. {r.action[0].toLocaleUpperCase("pl") + r.action.slice(1)}.</p>
           {r.detail && <p className="font-medium tabular-nums">{r.detail}</p>}
         </li>
@@ -155,23 +157,23 @@ function Assessment({ run }: { run: Run }) {
         {tab === "przeglad" && <>
           <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Metric label="Spełnione warunki" value={`${5 - a.failedKeys.length} / 5`} hint="wykorzystanie ≤ 100%" />
-            <Metric label="W zakresie docelowym" value={`${a.inTarget} / 5`} hint="75% ≤ U < 95%" />
-            <Metric label="Warunek ograniczający" value={limiting ? `${CONDITIONS[limiting.key].short} ${fmt(limiting.u)}%` : "—"} hint={limiting ? `zapas do 100%: ${fmt(limiting.reserve)} p.p.` : "wymaga pełnych danych"} />
-            <Metric label="Największa rezerwa" value={reserve ? `${CONDITIONS[reserve.key].short} ${fmt(reserve.u)}%` : "—"} hint={a.complete ? `rozrzut wyników: ${fmt(a.spread)} p.p.` : undefined} />
+            <Metric label="W zakresie docelowym" value={`${a.inTarget} / 5`} hint="75% ≤ U < 95%" info="Ile z pięciu warunków ma wykorzystanie U między 75% a 95%. To cel optymalizacji: konstrukcja jest bezpieczna i nie ma zbędnego zapasu materiału. Warunek poniżej 75% jest przewymiarowany, a od 95% ma mały zapas do granicy." />
+            <Metric label="Warunek ograniczający" info="Warunek z najwyższym wykorzystaniem U. To on pierwszy osiągnie granicę 100%, więc najmocniej ogranicza zmiany wymiarów. Zapas to 100% − U w punktach procentowych (p.p.)." value={limiting ? `${CONDITIONS[limiting.key].short} ${fmt(limiting.u)}%` : "—"} hint={limiting ? `zapas do 100%: ${fmt(limiting.reserve)} p.p.` : "wymaga pełnych danych"} />
+            <Metric label="Największa rezerwa" info="Warunek z najniższym wykorzystaniem U, czyli z największym zapasem do 100%. Tu najłatwiej oszczędzić materiał. Rozrzut wyników to różnica między najwyższym a najniższym wykorzystaniem: im mniejszy, tym bardziej wyrównana konstrukcja." value={reserve ? `${CONDITIONS[reserve.key].short} ${fmt(reserve.u)}%` : "—"} hint={a.complete ? `rozrzut wyników: ${fmt(a.spread)} p.p.` : undefined} />
           </Stagger>
-          <Section title="Wykorzystanie na tle pasm oceny"
+          <Section title="Wykorzystanie na tle pasm oceny" info={<><b>Pasma wykorzystania U:</b><br/>poniżej 60% — silne przewymiarowanie<br/>60–75% — umiarkowane przewymiarowanie<br/>75–95% — zakres docelowy<br/>95–100% — blisko granicy spełnienia<br/>powyżej 100% — warunek niespełniony<br/>Wykorzystanie to stosunek obciążenia do nośności z raportu GEO5, wyrażony w procentach.</>}
             description="Słupek kończy się na wykorzystaniu warunku. Zielone pole to cel projektu (75–95%), czerwona linia to granica spełnienia (100%). Kliknij nazwę warunku, aby zobaczyć jego rozpisanie.">
             <UtilizationBands rows={order.map(k => ({ key: k, name: CONDITIONS[k].name, u: a.rows.find(r => r.key === k)?.u ?? null }))}
               onSelect={k => { setSelected(k); setTab("krok-po-kroku") }} />
           </Section>
-          {a.ranking.length > 0 && <Section title="Macierz stanu" description="Te same wyniki w tabeli, od najbardziej wykorzystanego warunku: zapas do granicy 100% i odchylenie od zakresu docelowego 75–95%.">
+          {a.ranking.length > 0 && <Section title="Macierz stanu" info={<><b>Ranga</b> — kolejność od najbardziej wykorzystanego warunku.<br/><b>Zapas do 100%</b> — 100% − U w p.p. Wartość ujemna oznacza przekroczenie.<br/><b>Odchylenie od 75–95%</b> — o ile p.p. wynik leży poza zakresem docelowym.<br/><b>Ocena</b> — pasmo, w którym jest wynik.</>} description="Te same wyniki w tabeli, od najbardziej wykorzystanego warunku: zapas do granicy 100% i odchylenie od zakresu docelowego 75–95%.">
             <StateMatrix rows={a.ranking} />
           </Section>}
           <FailedSections run={run} />
         </>}
 
         {tab === "krok-po-kroku" && <>
-          <TabIntro title="Pięć warunków krok po kroku">
+          <TabIntro title={<span className="inline-flex items-center gap-2">Pięć warunków krok po kroku<InfoTip><b>Ikony przy warunkach:</b><br/>✔ spełniony — wykorzystanie do 100%<br/>✖ niespełniony — powyżej 100%<br/>? brak wyniku — program nie odczytał liczby z raportu<br/>⚠ sprzeczne dane — odczytana liczba i werdykt GEO5 się nie zgadzają, sprawdź stronę raportu</InfoTip></span>}>
             Wybierz warunek z listy. Każdy rozpisano tak samo: co sprawdza GEO5 → wzór → liczby z raportu → obliczenie → ocena względem 75–95% → wniosek.
           </TabIntro>
           <ConditionSteps run={run} order={order} walks={walks} selected={selected} onSelect={setSelected} onReview={setReview} />

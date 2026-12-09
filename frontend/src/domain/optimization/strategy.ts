@@ -78,14 +78,14 @@ const MOVES: MoveDef[] = [
   },
   {
     element: "Grubość trzonu", kind: "geometry", tracked: "stem", path: geo5.stem,
-    increase: { title: "Pogrub trzon (k)", action: "W kopii wariantu zwiększ k — grubość trzonu u góry. Przy pochyleniu lica sprawdź też grubość u dołu." },
-    decrease: { title: "Pocienij trzon (k)", action: "W kopii wariantu zmniejsz k — grubość trzonu u góry. Zachowaj otulinę i rozstaw prętów." },
+    increase: { title: "Zwiększ grubość trzonu (k)", action: "W kopii wariantu zwiększ k — grubość trzonu u góry. Przy pochyleniu lica sprawdź też grubość u dołu." },
+    decrease: { title: "Zmniejsz grubość trzonu (k)", action: "W kopii wariantu zmniejsz k — grubość trzonu u góry. Zachowaj otulinę i rozstaw prętów." },
     current: r => metres("trzon u góry", r.geometry.stemTop),
   },
   {
     element: "Grubość stopy", kind: "geometry", tracked: "footing", path: geo5.slab,
-    increase: { title: "Pogrub płytę fundamentową (xx)", action: "W kopii wariantu zwiększ xx — grubość płyty fundamentowej." },
-    decrease: { title: "Pocienij płytę fundamentową (xx)", action: "W kopii wariantu zmniejsz xx — grubość płyty fundamentowej." },
+    increase: { title: "Zwiększ grubość płyty fundamentowej (xx)", action: "W kopii wariantu zwiększ xx — grubość płyty fundamentowej." },
+    decrease: { title: "Zmniejsz grubość płyty fundamentowej (xx)", action: "W kopii wariantu zmniejsz xx — grubość płyty fundamentowej." },
     current: r => metres("płyta", r.geometry.footingThickness),
   },
   {

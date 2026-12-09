@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { InfoTip } from "@/components/common/visuals"
 import { BANDS, type Band } from "@/domain/assessment/conditions"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
@@ -18,14 +19,14 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: Re
 }
 
 /** Karta sekcji z tytułem, opisem i opcjonalną akcją. */
-export function Section({ title, description, action, children, className, contentClassName }: { title: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; contentClassName?: string }) {
+export function Section({ title, description, action, children, className, contentClassName, info }: { title: ReactNode; description?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; contentClassName?: string; info?: ReactNode }) {
   return (
     <Card className={cn("gap-6 py-7", className)}>
       <CardHeader className="px-6 md:px-8">
         {/* Akcja przechodzi pod tytuł, gdy brakuje miejsca (telefon). */}
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-64 space-y-2">
-            <CardTitle className="text-lg">{title}</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-lg">{title}{info && <InfoTip>{info}</InfoTip>}</CardTitle>
             {description && <CardDescription className="max-w-3xl leading-relaxed">{description}</CardDescription>}
           </div>
           {action && <div className="shrink-0">{action}</div>}

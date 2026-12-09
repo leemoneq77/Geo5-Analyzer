@@ -1,6 +1,7 @@
 import { FlaskConical, Upload } from "lucide-react"
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { EmptyState, PageHeader, Section } from "@/components/common/page"
+import { InfoTip } from "@/components/common/visuals"
 import { SensitivityHeatmap } from "@/components/charts/charts"
 import { CommonCases, PdfPage } from "@/features/iterations/components/CommonCases"
 import { Button } from "@/components/ui/button"
@@ -94,13 +95,30 @@ function Series({ nominal, runs }: { nominal: Run; runs: Run[] }) {
   </>
 }
 
+/** Przykład do dymku ⓘ: największa zmiana z aktualnie wczytanych raportów albo przykład poglądowy. */
+function exampleText(nominal: Run | undefined, runs: Run[]) {
+  const top = nominal ? sensitivity(nominal, runs).ranking[0] : undefined
+  const run = top?.runId ? runs.find(r => r.id === top.runId) : undefined
+  if (nominal && run && top?.key && top.delta != null) {
+    const sign = top.delta > 0 ? "+" : ""
+    return `Z wczytanych raportów: ${CONDITIONS[top.key].name.toLowerCase()} ${pct(outcome(nominal, top.key).pdf)} → ${pct(outcome(run, top.key).pdf)} to ${sign}${fmt(top.delta, 1)} p.p.`
+  }
+  return "Przykład poglądowy: przesuw 80% → 96% to +16 p.p. Po wczytaniu raportów w tym miejscu pojawi się prawdziwa zmiana z Twoich danych."
+}
+
 export function Sensitivity() {
   const runs = useRuns()
   const nominalId = useStore(s => s.nominalId)
   const input = useRef<HTMLInputElement>(null)
   const nominal = runs.find(r => r.id === nominalId)
+  const example = useMemo(() => exampleText(nominal, runs), [nominal, runs])
   return <div className="space-y-10">
-    <PageHeader title="Wrażliwość" description="Porównaj wyniki przy zmianie φ o 2°, poziomu wody o 1 m lub q o 20%. Zgodność dotyczy danych wejściowych odczytanych z raportów."
+    <PageHeader title={<span className="inline-flex items-center gap-2">Wrażliwość<InfoTip>
+        <b>Za co odpowiada ta sekcja:</b> pokazuje, które dane wejściowe najmocniej zmieniają wyniki pięciu sprawdzeń ściany (obrót, przesuw, nośność podłoża, trzon, stateczność ogólna).
+        <br/><b>Jak to działa:</b> wczytujesz raport nominalny i raporty, w których w GEO5 zmieniono jeden parametr (φ zasypki ±2°, poziom wody ±1 m, q ±20%). Aplikacja porównuje wykorzystanie każdego warunku z raportami i liczy różnicę w punktach procentowych (p.p.) jako „po zmianie minus bazowy”.
+        <br/><b>Ranking:</b> parametry są ułożone według największej bezwzględnej różnicy. {example}
+        <br/>Różnica nieznana (brak pary) nie jest liczona jako zero.
+      </InfoTip></span>} description="Porównaj wyniki przy zmianie φ o 2°, poziomu wody o 1 m lub q o 20%. Zgodność dotyczy danych wejściowych odczytanych z raportów."
       actions={<>
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={e => { if (e.target.files) void importFiles(e.target.files); e.target.value = "" }}/>
         <Button onClick={() => input.current?.click()}><Upload/>Wczytaj serię raportów</Button>

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 const SCALE_MAX = 110
 
 /** Ikona ⓘ z objaśnieniem w dymku — tekst tylko na żądanie. */
-export function InfoTip({ children }: { children: ReactNode }) {
+export function InfoTip({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -17,7 +17,7 @@ export function InfoTip({ children }: { children: ReactNode }) {
           <Info className="size-4" />
         </button>
       </TooltipTrigger>
-      <TooltipContent className="max-w-xs text-left leading-relaxed">{children}</TooltipContent>
+      <TooltipContent className={cn("max-w-xs text-left leading-relaxed", className)}>{children}</TooltipContent>
     </Tooltip>
   )
 }

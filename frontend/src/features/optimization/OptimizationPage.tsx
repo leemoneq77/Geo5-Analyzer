@@ -174,7 +174,7 @@ function Optimization({ run }: { run: Run }) {
             <p className="text-sm leading-relaxed text-muted-foreground">{m.action}</p>
             <p className="text-sm">Pomaga: {m.helps.map(k => CONDITIONS[k].name.toLowerCase()).join(", ")}{m.risks.length ? ` · uwaga: ${m.risks.map(r => CONDITIONS[r.key].name.toLowerCase()).join(", ")}` : ""}.</p>
           </li>)}</ul> : <p className="text-[15px] text-muted-foreground">Brak propozycji zmian założeń dla tego raportu.</p>}
-          {s.rejected.length > 0 && <Section title={`Zmiany odrzucone (${s.rejected.length})`} description="Zmiany geometrii, które pogorszyłyby inny warunek bardziej, niż pomogą.">
+          {s.rejected.length > 0 && <Section title={`Zmiany odrzucone (${s.rejected.length})`} info="Program ocenia każdą zmianę jako korzyści minus szkody minus ryzyko. Zmiana jest odrzucona, gdy wynik nie jest dodatni, czyli gdy pogorszyłaby inny warunek (zwłaszcza bliski 95%) bardziej, niż pomoże. „Szkodzi” oznacza warunek, którego wykorzystanie wzrośnie, a „ryzyko” warunek, który zbliży się do granicy." description="Zmiany geometrii, które pogorszyłyby inny warunek bardziej, niż pomogą.">
             <ul className="divide-y text-sm">{s.rejected.map(m => <li key={m.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
               <p className="font-medium">{m.title}</p>
               <p className="text-muted-foreground">Pomaga: {m.helps.map(k => CONDITIONS[k].short.toLowerCase()).join(", ") || "—"}{m.hurts.length ? ` · szkodzi: ${m.hurts.map(k => CONDITIONS[k].short.toLowerCase()).join(", ")}` : ""}{m.risks.length ? ` · ryzyko: ${m.risks.map(r => CONDITIONS[r.key].short.toLowerCase()).join(", ")}` : ""}</p>
@@ -183,7 +183,7 @@ function Optimization({ run }: { run: Run }) {
         </>}
 
         {tab === "metoda" && <>
-          <Section title="Metoda oceny zmian">
+          <Section title="Metoda oceny zmian" info={<>Program nie liczy konstrukcji od nowa. Opiera się na wyniku z raportu i na tabeli kierunków wpływu elementów ściany. To podpowiedź, co sprawdzić w GEO5, a nie wynik obliczeń. <b>O wyniku zawsze decyduje przeliczenie w GEO5.</b> Wagi 3 / 2 / 1 oznaczają, że naprawa przekroczenia liczy się mocniej niż obniżenie warunku bliskiego granicy, a to mocniej niż podniesienie warunku przewymiarowanego.</>}>
             <ol className="list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-muted-foreground">
               <li>Każdy warunek dostaje cel: <b>napraw</b> (&gt; 100%), <b>obniż</b> (95–100%), <b>utrzymaj</b> (75–95%) albo <b>podnieś</b> (&lt; 75%).</li>
               <li>Dla każdej zmiany geometrii program bierze z macierzy wpływu kierunek zmiany wykorzystania każdego warunku (↑ lub ↓, pojedyncza lub podwójna strzałka).</li>
@@ -193,7 +193,7 @@ function Optimization({ run }: { run: Run }) {
             </ol>
             <p className="mt-5 text-sm text-muted-foreground">Macierz opisuje kierunki, nie wartości. O wyniku zawsze decyduje przeliczenie w GEO5.</p>
           </Section>
-          <Section title="Macierz wpływu elementów na zapas warunków" description="Zwiększenie elementu: ++ silnie zwiększa zapas (wykorzystanie maleje), + zwiększa, · pomijalny wpływ, − zmniejsza zapas.">
+          <Section title="Macierz wpływu elementów na zapas warunków" info={<><b>Jak czytać:</b> wiersz to element ściany, który zwiększasz (np. szerokość podstawy), kolumna to warunek. Symbol mówi, co stanie się z zapasem tego warunku, czyli z odległością od 100%.<br/>++ zapas rośnie mocno, + rośnie, · prawie bez wpływu, − maleje.<br/>Macierz podaje kierunki, nie wartości. Podświetlone są warunek ograniczający i warunek z największą rezerwą z bieżącego raportu.</>} description="Zwiększenie elementu: ++ silnie zwiększa zapas (wykorzystanie maleje), + zwiększa, · pomijalny wpływ, − zmniejsza zapas.">
             <InfluenceMatrix highlight={{ limiting: a.limiting[0]?.key, reserve: a.reserve[0]?.key }} />
           </Section>
         </>}
