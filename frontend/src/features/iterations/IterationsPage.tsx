@@ -182,7 +182,7 @@ function Iterations({ run }: { run: Run }) {
         <Metric label="Iteracje w ścieżce" value={p.iterations.length} hint={`baza: ${runName(first.run)}`} />
         <Metric label="Najlepsza iteracja" info={<>Program porównuje iteracje w trzech krokach: (1) mniej niespełnionych warunków (powyżej 100%), (2) mniejsza odległość od celu, (3) więcej warunków w zakresie 75–95%. Brane są tylko iteracje z kompletnymi i niesprzecznymi wynikami wszystkich pięciu warunków.</>} value={p.best ? <span className="inline-flex items-center gap-1.5"><Star className="size-4 fill-current" />{p.best.index}. {runName(p.best.run)}</span> : "—"}
           hint={p.best ? `${p.best.inBand}/5 w zakresie · ${fmt(p.best.deviation)} p.p. od celu` : "wymaga pełnych wyników"} />
-        <Metric label="Odległość od celu" info={<>Dla każdego warunku liczymy, o ile punktów procentowych (p.p.) wykorzystanie leży poza zakresem 75–95%, a potem sumujemy pięć wartości. Warunek w zakresie daje 0. <b>Im mniej, tym bliżej celu.</b> Zapis „20,5 → 8,0” oznacza odległość w pierwszej i w ostatniej iteracji.</>} value={<span className="tabular-nums">{p.iterations.length > 1 ? `${fmt(first.deviation)} → ${fmt(last.deviation)}` : fmt(first.deviation)} <span className="text-sm font-normal text-muted-foreground">p.p.</span></span>}
+        <Metric label="Odległość od celu" info={<>Dla każdego warunku liczymy, o ile punktów procentowych (p.p.) wykorzystanie leży poza zakresem 75–95%, a potem sumujemy pięć wartości. Warunek w zakresie daje 0. <b>Im mniej, tym bliżej celu.</b> Przykład: 50%, 80%, 80%, 80%, 98% to 25 + 0 + 0 + 0 + 3 = 28 p.p. Zapis „20,5 → 8,0” oznacza odległość w pierwszej i w ostatniej iteracji.</>} value={<span className="tabular-nums">{p.iterations.length > 1 ? `${fmt(first.deviation)} → ${fmt(last.deviation)}` : fmt(first.deviation)} <span className="text-sm font-normal text-muted-foreground">p.p.</span></span>}
           hint={p.iterations.length > 1 ? <TrendBadge trend={overall} label={overall === "better" ? "bliżej celu niż baza" : overall === "worse" ? "dalej od celu niż baza" : undefined} /> : "suma odchyleń od zakresu 75–95%"} />
         <Metric label="Warunki w zakresie 75–95%" value={p.iterations.length > 1 ? `${first.inBand}/5 → ${last.inBand}/5` : `${first.inBand}/5`} hint={last.failed ? `niespełnione w ostatniej iteracji: ${last.failed}` : "wszystkie warunki spełnione w ostatniej iteracji"} />
       </Stagger>
@@ -203,7 +203,7 @@ function Iterations({ run }: { run: Run }) {
             <IterationLines progress={p} height={440} />
           </Section>}
 
-          {tab === "odleglosc" && <Section title="Odległość od celu" info="Suma odchyleń pięciu warunków od zakresu 75–95% w p.p. Przykład: warunki 50%, 80%, 80%, 80%, 98% dają 25 + 0 + 0 + 0 + 3 = 28 p.p. Zero oznacza, że wszystkie warunki są w zakresie docelowym." description="Suma punktów procentowych, o które warunki wychodzą poza 75–95%. Im krótszy słupek, tym lepiej. ★ najlepsza iteracja, ⚠ przekroczenie 100%.">
+          {tab === "odleglosc" && <Section title="Odległość od celu" description="Suma punktów procentowych, o które warunki wychodzą poza 75–95%. Im krótszy słupek, tym lepiej. ★ najlepsza iteracja, ⚠ przekroczenie 100%.">
             <DeviationBars progress={p} />
           </Section>}
 

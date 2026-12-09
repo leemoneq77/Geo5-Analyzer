@@ -2,7 +2,6 @@ import type { EChartsOption } from "echarts"
 import { Download } from "lucide-react"
 import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { InfoTip } from "@/components/common/visuals"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { fmt } from "@/domain/assessment/analysis"
 import { BANDS, CONDITIONS, TARGET_MAX, TARGET_MIN } from "@/domain/assessment/conditions"
@@ -175,7 +174,6 @@ export function IterationLines({ progress, height = 380 }: { progress: Progress;
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="inline-block h-4 w-8 rounded-sm border" style={{ background: BANDS.optimal.color + "33", borderColor: BANDS.optimal.color }} />
           <span><b>Zielone pole — cel 75–95%.</b> Zakres, w którym warunek jest bezpieczny i nie ma zbędnego zapasu materiału.</span>
-          <InfoTip>Wykorzystanie poniżej 75% oznacza przewymiarowanie (nośność jest niewykorzystana). Powyżej 95% zapas do granicy jest mały. Optymalizacja dąży do tego, aby wszystkie pięć linii leżało w zielonym polu.</InfoTip>
         </li>
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="inline-block h-0 w-8 border-t-2" style={{ borderColor: BANDS.fail.color }} />

@@ -157,7 +157,7 @@ function Assessment({ run }: { run: Run }) {
         {tab === "przeglad" && <>
           <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Metric label="Spełnione warunki" value={`${5 - a.failedKeys.length} / 5`} hint="wykorzystanie ≤ 100%" />
-            <Metric label="W zakresie docelowym" value={`${a.inTarget} / 5`} hint="75% ≤ U < 95%" info="Ile z pięciu warunków ma wykorzystanie U między 75% a 95%. To cel optymalizacji: konstrukcja jest bezpieczna i nie ma zbędnego zapasu materiału. Warunek poniżej 75% jest przewymiarowany, a od 95% ma mały zapas do granicy." />
+            <Metric label="W zakresie docelowym" value={`${a.inTarget} / 5`} hint="75% ≤ U < 95%" />
             <Metric label="Warunek ograniczający" info="Warunek z najwyższym wykorzystaniem U. To on pierwszy osiągnie granicę 100%, więc najmocniej ogranicza zmiany wymiarów. Zapas to 100% − U w punktach procentowych (p.p.)." value={limiting ? `${CONDITIONS[limiting.key].short} ${fmt(limiting.u)}%` : "—"} hint={limiting ? `zapas do 100%: ${fmt(limiting.reserve)} p.p.` : "wymaga pełnych danych"} />
             <Metric label="Największa rezerwa" info="Warunek z najniższym wykorzystaniem U, czyli z największym zapasem do 100%. Tu najłatwiej oszczędzić materiał. Rozrzut wyników to różnica między najwyższym a najniższym wykorzystaniem: im mniejszy, tym bardziej wyrównana konstrukcja." value={reserve ? `${CONDITIONS[reserve.key].short} ${fmt(reserve.u)}%` : "—"} hint={a.complete ? `rozrzut wyników: ${fmt(a.spread)} p.p.` : undefined} />
           </Stagger>
@@ -166,7 +166,7 @@ function Assessment({ run }: { run: Run }) {
             <UtilizationBands rows={order.map(k => ({ key: k, name: CONDITIONS[k].name, u: a.rows.find(r => r.key === k)?.u ?? null }))}
               onSelect={k => { setSelected(k); setTab("krok-po-kroku") }} />
           </Section>
-          {a.ranking.length > 0 && <Section title="Macierz stanu" info={<><b>Ranga</b> — kolejność od najbardziej wykorzystanego warunku.<br/><b>Zapas do 100%</b> — 100% − U w p.p. Wartość ujemna oznacza przekroczenie.<br/><b>Odchylenie od 75–95%</b> — o ile p.p. wynik leży poza zakresem docelowym.<br/><b>Ocena</b> — pasmo, w którym jest wynik.</>} description="Te same wyniki w tabeli, od najbardziej wykorzystanego warunku: zapas do granicy 100% i odchylenie od zakresu docelowego 75–95%.">
+          {a.ranking.length > 0 && <Section title="Macierz stanu" description="Te same wyniki w tabeli, od najbardziej wykorzystanego warunku: zapas do granicy 100% (ujemny oznacza przekroczenie) i odchylenie od zakresu docelowego 75–95%.">
             <StateMatrix rows={a.ranking} />
           </Section>}
           <FailedSections run={run} />

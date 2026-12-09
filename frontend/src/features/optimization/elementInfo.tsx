@@ -1,13 +1,12 @@
 import type { ReactNode } from "react"
 import { fmt } from "@/domain/assessment/analysis"
 import { CONDITIONS } from "@/domain/assessment/conditions"
-import type { ConditionGoal, Move } from "@/domain/optimization/strategy"
+import type { Move } from "@/domain/optimization/strategy"
 import { CONDITION_KEYS, type ConditionKey } from "@/domain/types"
 
 /**
  * Objaśnienia elementów ściany do dymków ⓘ w krokach planu. Opisy mechanizmów są
- * ogólne (kierunek, nie wartość), a liczby i kierunek zmiany dobiera program
- * z bieżącego raportu i wybranego kroku.
+ * ogólne; bieżącą wartość elementu dobiera program z raportu.
  */
 interface ElementDoc {
   what: string
@@ -87,28 +86,27 @@ export function hasElementInfo(element: string) {
   return element in DOCS
 }
 
-const strength = (e: number) => Math.abs(e) > 1 ? " mocno" : ""
-
-/** Dymek dla jednego kroku: opis elementu i dynamiczny skutek dla każdego warunku w bieżącym raporcie. */
-export function ElementInfo({ move, goals }: { move: Move; goals: ConditionGoal[] }): ReactNode {
+/** Dymek przy tytule kroku: tylko czym jest element i jaka jest jego obecna wartość. */
+export function ElementInfo({ move }: { move: Move }): ReactNode {
   const doc = DOCS[move.element]
   if (!doc) return null
-  const rows = CONDITION_KEYS.filter(k => move.effect[k] !== 0 && doc.why[k])
   return (
     <>
       <b>{move.element}:</b> {doc.what}
       {move.current && <><br /><b>W tym raporcie:</b> {move.current.label} {fmt(move.current.value, 2)} {move.current.unit}.</>}
-      {rows.length > 0 && <>
-        <br /><b>Co zmieni ten krok ({move.title.toLowerCase()}):</b>
-        {rows.map(k => {
-          const e = move.effect[k], g = goals.find(x => x.key === k)
-          const verdict = move.helps.includes(k) ? " — zbliża do celu" : move.hurts.includes(k) ? " — oddala od celu" : ""
-          return <span key={k} className="block">
-            • {CONDITIONS[k].short}{g ? ` (${fmt(g.u)}%)` : ""}: wykorzystanie {e > 0 ? "wzrośnie" : "zmaleje"}{strength(e)}{verdict}. Powód: {doc.why[k]}.
-          </span>
-        })}
-      </>}
-      <br /><i>Pokazuje kierunek zmiany, nie jej wielkość. O wyniku decyduje przeliczenie w GEO5.</i>
     </>
+  )
+}
+
+/** Dlaczego element wpływa na warunki — sam mechanizm, bez powtarzania kierunku z siatki efektów. */
+export function ElementReasons({ move }: { move: Move }): ReactNode {
+  const doc = DOCS[move.element]
+  const rows = doc ? CONDITION_KEYS.filter(k => move.effect[k] !== 0 && doc.why[k]) : []
+  if (!doc || rows.length === 0) return null
+  return (
+    <div className="space-y-1 text-sm">
+      <p className="font-medium">Dlaczego tak działa: {move.element.toLowerCase()}</p>
+      {rows.map(k => <p key={k} className="text-muted-foreground">• {CONDITIONS[k].short}: {doc.why[k]}.</p>)}
+    </div>
   )
 }

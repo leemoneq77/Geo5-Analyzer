@@ -174,7 +174,7 @@ function Optimization({ run }: { run: Run }) {
             <p className="text-sm leading-relaxed text-muted-foreground">{m.action}</p>
             <p className="text-sm">Pomaga: {m.helps.map(k => CONDITIONS[k].name.toLowerCase()).join(", ")}{m.risks.length ? ` · uwaga: ${m.risks.map(r => CONDITIONS[r.key].name.toLowerCase()).join(", ")}` : ""}.</p>
           </li>)}</ul> : <p className="text-[15px] text-muted-foreground">Brak propozycji zmian założeń dla tego raportu.</p>}
-          {s.rejected.length > 0 && <Section title={`Zmiany odrzucone (${s.rejected.length})`} info="Program ocenia każdą zmianę jako korzyści minus szkody minus ryzyko. Zmiana jest odrzucona, gdy wynik nie jest dodatni, czyli gdy pogorszyłaby inny warunek (zwłaszcza bliski 95%) bardziej, niż pomoże. „Szkodzi” oznacza warunek, którego wykorzystanie wzrośnie, a „ryzyko” warunek, który zbliży się do granicy." description="Zmiany geometrii, które pogorszyłyby inny warunek bardziej, niż pomogą.">
+          {s.rejected.length > 0 && <Section title={`Zmiany odrzucone (${s.rejected.length})`} description="Zmiany geometrii, które pogorszyłyby inny warunek (zwłaszcza bliski 95%) bardziej, niż pomogą: ich ocena (korzyści − szkody − ryzyko) nie jest dodatnia.">
             <ul className="divide-y text-sm">{s.rejected.map(m => <li key={m.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
               <p className="font-medium">{m.title}</p>
               <p className="text-muted-foreground">Pomaga: {m.helps.map(k => CONDITIONS[k].short.toLowerCase()).join(", ") || "—"}{m.hurts.length ? ` · szkodzi: ${m.hurts.map(k => CONDITIONS[k].short.toLowerCase()).join(", ")}` : ""}{m.risks.length ? ` · ryzyko: ${m.risks.map(r => CONDITIONS[r.key].short.toLowerCase()).join(", ")}` : ""}</p>
