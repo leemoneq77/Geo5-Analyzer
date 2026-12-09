@@ -5,6 +5,7 @@ import type { ConditionKey } from "@/domain/types"
 import { BandPill } from "@/components/common/status"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useTheme } from "@/state/store"
 
 export interface BandRow { key: ConditionKey; name: string; u: number | null }
 
@@ -26,6 +27,7 @@ const LEGEND: Record<Band, string> = {
  * pokazuje, o ile trzeba przesunąć wynik do zakresu 75–95%.
  */
 export function UtilizationBands({ rows, goals, onSelect, highlight }: { rows: BandRow[]; goals?: ConditionGoal[]; onSelect?: (key: ConditionKey) => void; highlight?: ConditionKey }) {
+  const dark = useTheme() === "dark"
   const max = Math.min(150, Math.max(110, ...rows.map(r => r.u == null ? 0 : Math.ceil((r.u + 5) / 10) * 10)))
   const pos = (u: number) => `${Math.min(Math.max(u, 0), max) / max * 100}%`
   return (
@@ -47,7 +49,7 @@ export function UtilizationBands({ rows, goals, onSelect, highlight }: { rows: B
           const content = (
             <div className="relative h-7 rounded-md bg-muted/40">
               {ZONES.map(z => z.from < max && <span key={z.band} aria-hidden="true" className="absolute inset-y-0"
-                style={{ left: pos(z.from), width: `calc(${pos(Math.min(z.to, max))} - ${pos(z.from)})`, background: BANDS[z.band].color, opacity: z.band === "optimal" ? 0.22 : 0.12 }} />)}
+                style={{ left: pos(z.from), width: `calc(${pos(Math.min(z.to, max))} - ${pos(z.from)})`, background: BANDS[z.band].color, opacity: z.band === "optimal" ? (dark ? 0.45 : 0.35) : 0.12, boxShadow: z.band === "optimal" ? `inset 1.5px 0 0 ${BANDS.optimal.color}, inset -1.5px 0 0 ${BANDS.optimal.color}` : undefined }} />)}
               {row.u != null && <span aria-hidden="true" className="absolute top-1/2 left-0 h-2.5 -translate-y-1/2 rounded-r-[4px] bg-foreground/85" style={{ width: pos(row.u) }} />}
               {target != null && row.u != null && <span aria-hidden="true" className="absolute top-1/2 h-0 -translate-y-1/2 border-t-2 border-dotted border-foreground/60"
                 style={{ left: pos(Math.min(row.u, target)), width: `calc(${pos(Math.max(row.u, target))} - ${pos(Math.min(row.u, target))})` }}>
@@ -82,7 +84,7 @@ export function UtilizationBands({ rows, goals, onSelect, highlight }: { rows: B
       </ul>
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs text-muted-foreground">
         {(["strong", "moderate", "optimal", "near", "fail"] as const).map(b => <span key={b} className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-sm" style={{ background: BANDS[b].color, opacity: b === "optimal" ? 0.5 : 0.35 }} />{LEGEND[b]}
+          <span className="h-2.5 w-4 rounded-sm" style={{ background: BANDS[b].color, opacity: b === "optimal" ? 0.8 : 0.35 }} />{LEGEND[b]}
         </span>)}
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-0.5 bg-red-600 dark:bg-red-400" />granica spełnienia 100%</span>
         {goals && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dotted border-foreground/60" />potrzebna zmiana do zakresu 75–95%</span>}

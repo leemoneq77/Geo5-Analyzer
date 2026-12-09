@@ -90,7 +90,7 @@ export function IterationChart({ runs, height = 300 }: { runs: Run[]; height?: n
       lineStyle: { width: 2, color: colors[i] },
       itemStyle: { color: colors[i], borderColor: t.surface, borderWidth: 2 },
       data: runs.map(r => r.conditions[k].utilization),
-      ...(i === 0 ? { markArea: { silent: true, data: [[{ yAxis: 75, itemStyle: { color: `${BANDS.optimal.color}1a` } }, { yAxis: 95 }]] as never }, markLine: { silent: true, symbol: "none", data: [{ yAxis: 100, lineStyle: { color: BANDS.fail.color, width: 1.4 }, label: { formatter: "100 %", color: t.dim, fontSize: 10 } }] as never } } : {}),
+      ...(i === 0 ? { markArea: { silent: true, data: [[{ yAxis: 75, itemStyle: { color: t.targetFill, borderColor: t.targetEdge, borderWidth: 1, borderType: "dashed" } }, { yAxis: 95 }]] as never }, markLine: { silent: true, symbol: "none", data: [{ yAxis: 100, lineStyle: { color: BANDS.fail.color, width: 1.4 }, label: { formatter: "100 %", color: t.dim, fontSize: 10 } }] as never } } : {}),
     })),
   }
   return <Chart option={option} height={height} />

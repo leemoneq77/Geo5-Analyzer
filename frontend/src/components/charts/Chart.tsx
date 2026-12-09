@@ -1,6 +1,6 @@
-import ReactECharts from "echarts-for-react"
+import * as echarts from "echarts"
 import type { EChartsOption, EChartsType as EChartsInstance } from "echarts"
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useTheme } from "@/state/store"
 
 /** Tokeny wykresów dla obu motywów (tekst w kolorach tekstu, siatka jako cienka linia). */
@@ -15,6 +15,9 @@ export function useChartTokens() {
       dim: dark ? "#8a8a8a" : "#737373",
       grid: dark ? "rgba(255,255,255,0.08)" : "#ececec",
       axis: dark ? "rgba(255,255,255,0.18)" : "#d4d4d4",
+      // Pole celu 75–95%: wyraźniejsze wypełnienie i obrys, osobno dla każdego motywu.
+      targetFill: dark ? "#0ca30c52" : "#0ca30c3d",
+      targetEdge: dark ? "#3ddc3d" : "#0a8a0a",
       surface: dark ? "#171717" : "#ffffff",
       tooltipBg: dark ? "#171717" : "#ffffff",
       primary: dark ? "#e5e5e5" : "#171717",
@@ -48,19 +51,46 @@ export function baseOption(t: ChartTokens): EChartsOption {
   }
 }
 
-export function Chart({ option, height = 320, className = "", onClick, onReady }: { option: EChartsOption; height?: number; className?: string; onReady?: (chart: EChartsInstance) => void; onClick?: (p: { data?: unknown; name?: string; seriesName?: string; value?: unknown }) => void }) {
+type ChartClick = { data?: unknown; name?: string; seriesName?: string; value?: unknown }
+
+/**
+ * Wykres ECharts (SVG). Instancja powstaje raz na montaż, więc animacja wejścia
+ * odtwarza się jeden raz. Biblioteka echarts-for-react tworzyła instancję dwa razy
+ * (pusta, potem ponownie po zdarzeniu "finished"), przez co wykres rysował się podwójnie.
+ */
+export function Chart({ option, height = 320, className = "", onClick, onReady }: { option: EChartsOption; height?: number; className?: string; onReady?: (chart: EChartsInstance) => void; onClick?: (p: ChartClick) => void }) {
   const theme = useTheme()
-  return (
-    <ReactECharts
-      key={theme}
-      option={option}
-      notMerge
-      lazyUpdate
-      style={{ height, width: "100%" }}
-      className={className}
-      opts={{ renderer: "svg" }}
-      onEvents={onClick ? { click: onClick } : undefined}
-      onChartReady={onReady}
-    />
-  )
+  const host = useRef<HTMLDivElement>(null)
+  const chart = useRef<EChartsInstance | null>(null)
+  const handlers = useRef({ onClick, onReady })
+  const drawn = useRef("")
+  useEffect(() => { handlers.current = { onClick, onReady } })
+
+  // Nowa instancja przy montażu i przy zmianie motywu.
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const instance = echarts.init(el, undefined, { renderer: "svg" })
+    chart.current = instance
+    drawn.current = ""
+    instance.on("click", p => handlers.current.onClick?.(p as ChartClick))
+    const observer = new ResizeObserver(() => instance.resize())
+    observer.observe(el)
+    return () => { observer.disconnect(); instance.dispose(); chart.current = null }
+  }, [theme])
+
+  // Opcje ustawiamy tylko wtedy, gdy faktycznie się zmieniły (funkcje nie są porównywane),
+  // żeby ponowny render rodzica nie uruchamiał animacji od nowa.
+  useEffect(() => {
+    const instance = chart.current
+    if (!instance) return
+    const key = theme + JSON.stringify(option)
+    if (key === drawn.current) return
+    const first = drawn.current === ""
+    drawn.current = key
+    instance.setOption(option, { notMerge: true, lazyUpdate: true })
+    if (first) handlers.current.onReady?.(instance)
+  }, [option, theme])
+
+  return <div ref={host} className={className} style={{ height, width: "100%" }} />
 }

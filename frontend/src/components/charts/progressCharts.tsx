@@ -109,7 +109,7 @@ export function IterationLines({ progress, height = 380 }: { progress: Progress;
         label: endLabel && i === last ? { show: true, position: "right" as const, distance: 10, offset: [0, labelShift[k] ?? 0], color: colors[si], fontWeight: 600, fontSize: 11, formatter: `${CONDITIONS[k].short} ${fmt(m.u[k])}%` } : undefined,
       })),
       ...(withMarks ? {
-        markArea: { silent: true, itemStyle: { color: BANDS.optimal.color, opacity: 0.12 }, data: [[{ yAxis: TARGET_MIN }, { yAxis: TARGET_MAX }]] as never },
+        markArea: { silent: true, itemStyle: { color: t.targetFill, borderColor: t.targetEdge, borderWidth: 1, borderType: "dashed" as const }, data: [[{ yAxis: TARGET_MIN }, { yAxis: TARGET_MAX }]] as never },
         markLine: { silent: true, symbol: "none", lineStyle: { color: BANDS.fail.color, type: "solid" as const, width: 1.5 }, label: { formatter: "100% granica", color: BANDS.fail.color, fontSize: 10, position: "insideEndTop" as const }, data: [{ yAxis: 100 }] as never },
       } : {}),
     }
@@ -172,7 +172,7 @@ export function IterationLines({ progress, height = 380 }: { progress: Progress;
       </>}
       <ul className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-lg border bg-muted/20 px-4 py-3 text-sm" aria-label="Objaśnienie pasów na wykresie">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block h-4 w-8 rounded-sm border" style={{ background: BANDS.optimal.color + "33", borderColor: BANDS.optimal.color }} />
+          <span aria-hidden="true" className="inline-block h-4 w-8 rounded-sm border" style={{ background: t.targetFill, borderColor: t.targetEdge }} />
           <span><b>Zielone pole — cel 75–95%.</b> Zakres, w którym warunek jest bezpieczny i nie ma zbędnego zapasu materiału.</span>
         </li>
         <li className="flex items-center gap-2">
