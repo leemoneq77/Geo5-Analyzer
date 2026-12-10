@@ -2,7 +2,8 @@ import { ArrowLeftRight, ArrowRight, CheckCircle2, Equal, GitCompareArrows, XCir
 import { EmptyState, NextStep, PageHeader, Section } from "@/components/common/page"
 import { MiniBars, SectionOverlay } from "@/components/common/visuals"
 import { ConditionComparison } from "@/features/iterations/components/ConditionComparison"
-import { IterationChart } from "@/components/charts/charts"
+import { IterationLines } from "@/components/charts/progressCharts"
+import { progress } from "@/domain/iterations/progress"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -172,7 +173,7 @@ export function Compare() {
               )
             })}
           </div>
-          <div className="mt-6"><IterationChart runs={path} height={260} /></div>
+          <div className="mt-6"><IterationLines progress={progress(path)} height={440} /></div>
         </Section>
       )}
 

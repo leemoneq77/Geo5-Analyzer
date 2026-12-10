@@ -2,7 +2,7 @@ import type { EChartsOption } from "echarts"
 import { fmt, INFLUENCE, type Analysis, type Effect } from "@/domain/assessment/analysis"
 import { PARAMS, SCENARIO_LABEL, type SensitivityResult } from "@/domain/sensitivity/sensitivity"
 import { BANDS, CONDITIONS, TARGET_MIN, TARGET_MAX } from "@/domain/assessment/conditions"
-import { CONDITION_KEYS, type ConditionKey, type ForceTable, type Run } from "@/domain/types"
+import { CONDITION_KEYS, type ConditionKey, type ForceTable } from "@/domain/types"
 import { baseOption, Chart, useChartTokens } from "./Chart"
 
 const pctLabel = (v: number) => `${fmt(v)} %`
@@ -68,30 +68,6 @@ export function EffectChart({ effects, intendedKey, height = 210 }: { effects: E
       label: { show: true, position: "right", color: t.text, fontSize: 12, fontWeight: 600, formatter: (p: { dataIndex: number }) => { const e = rows[p.dataIndex]; return `${fmt(e.u)} % ${arrow(e)}` } },
       markLine: { silent: true, symbol: "none", label: { show: false }, data: [{ xAxis: 100, lineStyle: { color: BANDS.fail.color, type: "solid", width: 1 } }] as never },
     }],
-  }
-  return <Chart option={option} height={height} />
-}
-
-/** Ścieżka optymalizacji: wykorzystanie każdego warunku w kolejnych iteracjach. */
-export function IterationChart({ runs, height = 300 }: { runs: Run[]; height?: number }) {
-  const t = useChartTokens()
-  const colors = [t.seriesA, t.seriesB, t.seriesC, t.dark ? "#c98500" : "#eda100", t.dark ? "#d55181" : "#e87ba4"]
-  const option: EChartsOption = {
-    ...baseOption(t),
-    legend: { top: 0, textStyle: { color: t.muted }, icon: "roundRect", itemWidth: 10, itemHeight: 10 },
-    grid: { left: 8, right: 24, top: 40, bottom: 8, containLabel: true },
-    tooltip: { ...baseOption(t).tooltip, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: t.axis } }, valueFormatter: v => (v == null ? "—" : pctLabel(v as number)) },
-    xAxis: { type: "category", data: runs.map((r, i) => `${i + 1}. ${r.meta.variant || r.fileName.replace(/\.pdf$/i, "")}`), axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, axisLabel: { color: t.muted, fontSize: 11, interval: 0, width: 110, overflow: "truncate" } },
-    yAxis: { type: "value", min: 0, max: v => Math.max(110, Math.ceil((v.max + 5) / 10) * 10), axisLabel: { color: t.dim, formatter: "{value} %" }, splitLine: { lineStyle: { color: t.grid } } },
-    series: CONDITION_KEYS.map((k, i) => ({
-      name: CONDITIONS[k].short,
-      type: "line",
-      symbolSize: 8,
-      lineStyle: { width: 2, color: colors[i] },
-      itemStyle: { color: colors[i], borderColor: t.surface, borderWidth: 2 },
-      data: runs.map(r => r.conditions[k].utilization),
-      ...(i === 0 ? { markArea: { silent: true, data: [[{ yAxis: 75, itemStyle: { color: t.targetFill, borderColor: t.targetEdge, borderWidth: 1, borderType: "dashed" } }, { yAxis: 95 }]] as never }, markLine: { silent: true, symbol: "none", data: [{ yAxis: 100, lineStyle: { color: BANDS.fail.color, width: 1.4 }, label: { formatter: "100 %", color: t.dim, fontSize: 10 } }] as never } } : {}),
-    })),
   }
   return <Chart option={option} height={height} />
 }
