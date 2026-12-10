@@ -5,6 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConte
 import { KNOWLEDGE, TOOLS, WORKFLOW, type NavEntry } from "@/app/navigation"
 import { navigate, useRuns, useView } from "@/state/store"
 import { cn } from "@/lib/utils"
+import { ProjectSwitcher } from "./ProjectSwitcher"
 
 /** Tło aktywnej pozycji menu — przesuwa się płynnie do nowo wybranej pozycji. */
 function ActiveBackground({ active }: { active: boolean }) {
@@ -37,21 +38,10 @@ export function AppSidebar() {
   const view = useView()
   const hasRuns = useRuns().length > 0
   return (
-    <Sidebar collapsible="icon">
+    // W aplikacji pasek boczny zaczyna się pod paskiem tytułu okna.
+    <Sidebar collapsible="icon" className="top-(--titlebar-height) h-[calc(100svh-var(--titlebar-height))]">
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" onClick={() => navigate("start")}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <svg viewBox="0 0 32 32" className="size-4" aria-hidden="true"><path d="M12 5v19h14M6 24h6" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">GEO5 Analyzer</span>
-                <span className="truncate text-xs text-muted-foreground">Optymalizacja ściany kątowej</span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <ProjectSwitcher />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

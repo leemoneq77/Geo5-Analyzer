@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "fileAssociations": [
+      {
+        "ext": ["g5a"],
+        "name": "Projekt GEO5 Analyzer",
+        "description": "Projekt GEO5 Analyzer",
+        "role": "Editor",
+        "mimeType": "application/x-geo5-analyzer-project"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-",
+      "dmg": {
+        "background": "installer/dmg-background.png",
+        "windowSize": { "width": 660, "height": 420 },
+        "appPosition": { "x": 180, "y": 214 },
+        "applicationFolderPosition": { "x": 480, "y": 214 }
+      }
+    }
+  }
+}

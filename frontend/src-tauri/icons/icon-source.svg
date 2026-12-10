@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232329"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient>
+    <linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity="0.05"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0.22"/></linearGradient>
+    <clipPath id="c"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <g clip-path="url(#c)">
+    <!-- zasypka za ścianą -->
+    <path d="M418 300 L770 300 L770 660 L418 660 Z" fill="url(#soil)"/>
+    <path d="M418 300 H780" stroke="#7dd3fc" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+  <g fill="none" stroke="url(#l)" stroke-width="70" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M383 250 V690 H760"/><path d="M265 690 H383"/>
+  </g>
+</svg>

@@ -21,7 +21,7 @@ export function AppHeader() {
   const input = useRef<HTMLInputElement>(null)
   const step = stepOf(view)
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-(--titlebar-height) z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur md:px-6">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mx-1 data-[orientation=vertical]:h-4" />
       <span className="hidden truncate text-sm sm:inline">

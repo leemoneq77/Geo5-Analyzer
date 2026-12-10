@@ -97,6 +97,14 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Pasek tytułu okna w aplikacji (TitleBar.tsx); w przeglądarce go nie ma. */
+:root { --titlebar-height: 0px; }
+html.desktop { --titlebar-height: 44px; }
+/* Aplikacja nie zaznacza interfejsu jak strona WWW — tylko treść i pola. */
+html.desktop body { -webkit-user-select: none; user-select: none; cursor: default; }
+html.desktop :is(input, textarea, [contenteditable], p, td, th, li, pre, code, .selectable) { -webkit-user-select: text; user-select: text; }
+html.desktop :is(button, [role=button], [role=menuitem], a) { -webkit-user-select: none; user-select: none; }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

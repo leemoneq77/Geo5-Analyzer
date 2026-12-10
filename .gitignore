@@ -43,3 +43,7 @@ frontend/dist/
 release/builds/
 proby/results-*/
 __pycache__/
+
+# Aplikacja (Tauri): kompilacja Rusta i pliki wydania
+frontend/src-tauri/target/
+release/app/

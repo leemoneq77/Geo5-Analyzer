@@ -1,8 +1,13 @@
 import { Upload } from "lucide-react"
-import { MotionConfig, motion } from "motion/react"
-import { useEffect, useRef, useState, type JSX } from "react"
+import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { useEffect, useLayoutEffect, useRef, useState, type JSX } from "react"
 import { AppHeader } from "@/app/layout/AppHeader"
 import { AppSidebar } from "@/app/layout/AppSidebar"
+import { TitleBar } from "@/app/layout/TitleBar"
+import { HomeScreen } from "@/features/home/HomeScreen"
+import { openProjectRef } from "@/features/home/actions"
+import { backend } from "@/platform"
+import { onCloseRequested, onOpenFile, showWindow, takePendingFile } from "@/platform/window"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -18,7 +23,7 @@ import { Sensitivity } from "@/features/sensitivity/SensitivityPage"
 import { Settings } from "@/features/settings/SettingsPage"
 import { EASE_OUT } from "@/components/common/motion"
 import { importFiles } from "@/state/importer"
-import { navigate, useTheme, useView, type ViewId } from "@/state/store"
+import { closeProject, flushSave, getState, navigate, openProject, sessionProject, useStore, useTheme, useView, type ViewId } from "@/state/store"
 
 const views: Record<ViewId, () => JSX.Element> = {
   start: ReportsPage, data: ReportDataPage, assessment: AssessmentPage, optimization: OptimizationPage, iterations: IterationsPage,
@@ -62,30 +67,87 @@ function DropOverlay() {
   )
 }
 
-export function App() {
+/** Obszar roboczy otwartego projektu: pasek boczny, nagłówek i bieżący ekran. */
+function Workspace() {
   const id = useView()
-  const theme = useTheme()
   const View = views[id]
   useEffect(() => { window.scrollTo({ top: 0 }) }, [id])
   return (
+    <SidebarProvider className="min-h-[calc(100svh-var(--titlebar-height))]">
+      <AppSidebar />
+      <SidebarInset>
+        <AppHeader />
+        <main className="flex-1 px-5 py-8 sm:px-8 md:py-12 lg:px-12">
+          {/* Przejście między ekranami: nowy ekran wsuwa się delikatnie od dołu. */}
+          <motion.div key={id} className="mx-auto w-full max-w-[1240px]"
+            initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, ease: EASE_OUT }}>
+            <View />
+          </motion.div>
+        </main>
+      </SidebarInset>
+      <SourcePreview />
+      <DropOverlay />
+    </SidebarProvider>
+  )
+}
+
+/**
+ * Start: plik .g5a otwarty dwuklikiem (aplikacja) albo projekt sprzed odświeżenia okna.
+ * Do tego czasu nic nie jest pokazywane — okno aplikacji pojawia się po pierwszym renderze.
+ */
+function useBoot() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const file = await takePendingFile()
+      const ref = file ?? sessionProject()
+      if (ref) {
+        try { openProject(await backend().open(ref)) }
+        catch (error) { if (file) await openProjectRef(file); else void error }
+      }
+      if (alive) setReady(true)
+    })()
+    return () => { alive = false }
+  }, [])
+  return ready
+}
+
+export function App() {
+  const theme = useTheme()
+  const ready = useBoot()
+  const projectKey = useStore(s => s.projectRef)
+
+  useLayoutEffect(() => { if (ready) showWindow() }, [ready])
+  useEffect(() => {
+    // Dwuklik na pliku .g5a, gdy aplikacja już działa; zapis przed zamknięciem okna.
+    const offs = [onOpenFile(path => void openProjectRef(path)), onCloseRequested(flushSave)]
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "w" && getState().project) { e.preventDefault(); void closeProject() }
+    }
+    const beforeUnload = () => { void flushSave() }
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("beforeunload", beforeUnload)
+    return () => { offs.forEach(off => off()); window.removeEventListener("keydown", onKey); window.removeEventListener("beforeunload", beforeUnload) }
+  }, [])
+
+  return (
     <MotionConfig reducedMotion="user">
     <TooltipProvider delayDuration={200}>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset>
-          <AppHeader />
-          <main className="flex-1 px-5 py-8 sm:px-8 md:py-12 lg:px-12">
-            {/* Przejście między ekranami: nowy ekran wsuwa się delikatnie od dołu. */}
-            <motion.div key={id} className="mx-auto w-full max-w-[1240px]"
-              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, ease: EASE_OUT }}>
-              <View />
+      <TitleBar />
+      <div className="pt-(--titlebar-height)">
+        {ready && (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={projectKey ?? "home"}
+              initial={{ opacity: 0, scale: 0.985, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)", transitionEnd: { filter: "none" } }} exit={{ opacity: 0, scale: 1.01, filter: "blur(4px)" }}
+              // Po animacji bez transformacji i filtra — inaczej elementy `position: fixed` (pasek boczny) liczyłyby się od tego kontenera.
+              transition={{ duration: 0.32, ease: EASE_OUT }} style={{ transformOrigin: "50% 30%" }}>
+              {projectKey ? <Workspace /> : <HomeScreen />}
             </motion.div>
-          </main>
-        </SidebarInset>
-        <SourcePreview />
-        <Toaster theme={theme} position="bottom-right" richColors closeButton />
-        <DropOverlay />
-      </SidebarProvider>
+          </AnimatePresence>
+        )}
+      </div>
+      <Toaster theme={theme} position="bottom-right" richColors closeButton />
     </TooltipProvider>
     </MotionConfig>
   )

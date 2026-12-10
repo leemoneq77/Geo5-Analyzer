@@ -7,6 +7,8 @@
     <title>GEO5 Analyzer — asystent projektanta</title>
     <script>
       try { const t = localStorage.getItem("geo5a.theme"); document.documentElement.classList.toggle("dark", t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) } catch {}
+      // Aplikacja (Tauri): własny pasek tytułu — klasa systemu ustawia jego układ jeszcze przed renderem.
+      if ("__TAURI_INTERNALS__" in window) document.documentElement.classList.add("desktop", /Mac/i.test(navigator.userAgent) ? "os-mac" : "os-win")
     </script>
   </head>
   <body>
