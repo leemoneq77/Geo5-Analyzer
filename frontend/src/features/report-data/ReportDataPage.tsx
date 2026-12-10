@@ -54,7 +54,7 @@ function Geometry({ run }: { run: Run }) {
   ]
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <Section title="Przekrój ściany"><ReportGeometry run={run} /></Section>
+      <Section title="Przekrój ściany" contentClassName="flex flex-1 flex-col"><ReportGeometry run={run} /></Section>
       <Section title="Wymiary" description={<>Wymiary wyznaczone z punktów geometrii w raporcie {src}. Kolumna po prawej wskazuje pole w GEO5.</>}>
         <div className="overflow-x-auto">
           <Table>
