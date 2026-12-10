@@ -1,7 +1,7 @@
 import { FileSearch, FileText } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { NoRun } from "@/components/common/NoRun"
-import { KV, PageHeader, Section } from "@/components/common/page"
+import { CollapsibleSection, KV, PageHeader, Section } from "@/components/common/page"
 import { SourceLink, Sym } from "@/components/common/source"
 import { Metric } from "@/components/common/status"
 import { HorizontalShare } from "@/components/charts/charts"
@@ -180,10 +180,10 @@ function Settings({ run }: { run: Run }) {
       <Section title="Materiały">
         <div className="divide-y">{run.materials.length ? run.materials.map(s => <KV key={s.label} label={s.label} value={s.value} />) : <p className="text-sm text-muted-foreground">Brak w raporcie.</p>}</div>
       </Section>
-      {run.partialFactors.length > 0 && <Section className="xl:col-span-2" title="Współczynniki częściowe">
+      {run.partialFactors.length > 0 && <CollapsibleSection className="xl:col-span-2" title="Współczynniki częściowe" summary={`Pozycji: ${run.partialFactors.length}. Współczynniki γ i ψ z raportu.`}>
         <DataTable head={["Grupa", "Współczynnik", "Symbol", "Wartości"]}
           rows={run.partialFactors.map(f => [f.group, f.label, f.symbol, f.values.join(" / ")])} />
-      </Section>}
+      </CollapsibleSection>}
     </div>
   )
 }

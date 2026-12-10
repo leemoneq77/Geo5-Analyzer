@@ -1,3 +1,7 @@
+import { useId, useRef, useState } from "react"
+import { ChevronDown } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { EASE_OUT } from "./motion"
 import type { ReactNode } from "react"
 import { InfoTip } from "@/components/common/visuals"
 import { BANDS, type Band } from "@/domain/assessment/conditions"
@@ -33,6 +37,41 @@ export function Section({ title, description, action, children, className, conte
         </div>
       </CardHeader>
       <CardContent className={cn("px-6 md:px-8", contentClassName)}>{children}</CardContent>
+    </Card>
+  )
+}
+
+/** Karta zwinięta do samego nagłówka; treść rozwija się płynnie po kliknięciu. */
+export function CollapsibleSection({ title, summary, children, className }: { title: ReactNode; summary?: ReactNode; children: ReactNode; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const card = useRef<HTMLDivElement>(null)
+  const opening = useRef(false)
+  // „nearest”: tyle, żeby było widać dół karty; karta wyższa niż ekran zatrzymuje się na swojej górze.
+  const follow = () => { if (opening.current) card.current?.scrollIntoView({ behavior: "instant", block: "nearest" }) }
+  return (
+    // Marginesy przewijania: górny omija przyklejony nagłówek aplikacji.
+    <Card ref={card} className={cn("scroll-mt-20 scroll-mb-6 gap-0 py-0", className)}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => { opening.current = !open; setOpen(!open) }}
+          className="flex w-full items-center gap-3 rounded-xl px-6 py-6 text-left hover:bg-muted/40 md:px-8">
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-semibold">{title}</span>
+            {summary && <span className="mt-1 block text-sm text-muted-foreground">{summary}</span>}
+          </span>
+          <span className="text-sm text-muted-foreground">{open ? "Zwiń" : "Rozwiń"}</span>
+          <ChevronDown aria-hidden="true" className={cn("size-5 shrink-0 text-muted-foreground transition-transform duration-300", open && "rotate-180")} />
+        </button>
+      </h3>
+      <div id={id}>
+        <AnimatePresence initial={false}>
+          {open && <motion.div className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE_OUT }}
+            // Strona przewija się razem z rozwijaniem, bez czekania na koniec animacji.
+            onUpdate={follow} onAnimationComplete={follow}>
+            <div className="px-6 pb-7 md:px-8">{children}</div>
+          </motion.div>}
+        </AnimatePresence>
+      </div>
     </Card>
   )
 }
