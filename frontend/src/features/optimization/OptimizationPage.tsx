@@ -5,14 +5,14 @@ import { FadeIn, SPRING } from "@/components/common/motion"
 import { NoRun } from "@/components/common/NoRun"
 import { PageHeader, Section } from "@/components/common/page"
 import { PageTabs, TabIntro } from "@/components/common/PageTabs"
-import { Verdict } from "@/components/common/status"
+import { BandPill, Verdict } from "@/components/common/status"
 import { InfluenceMatrix } from "@/components/charts/charts"
 import { Button } from "@/components/ui/button"
 import { WorkflowNav } from "@/app/layout/WorkflowNav"
-import { analyze, evaluateRules, optimizationPlan } from "@/domain/assessment/analysis"
-import { CONDITIONS } from "@/domain/assessment/conditions"
+import { analyze, evaluateRules, fmt, optimizationPlan } from "@/domain/assessment/analysis"
+import { BANDS, bandOf, CONDITIONS } from "@/domain/assessment/conditions"
 import { iterationChain, progress, runName } from "@/domain/iterations/progress"
-import { GOAL_LABEL, strategy, type GoalKind } from "@/domain/optimization/strategy"
+import { GOAL_LABEL, strategy } from "@/domain/optimization/strategy"
 import { CONDITION_KEYS, type Run } from "@/domain/types"
 import { hasFailedSectionForCase } from "@/domain/report/dimensioning"
 import { UtilizationBands } from "@/features/assessment/components/UtilizationBands"
@@ -21,10 +21,6 @@ import { navigate, useActiveRun, useRuns, useSubTab } from "@/state/store"
 import { cn } from "@/lib/utils"
 import { MoveCard, SERVES } from "./components/MoveCard"
 import { FailedSections, TrialAdvice } from "./components/RepairAdvice"
-
-const GOAL_TONE: Record<GoalKind, string> = {
-  fix: "border-red-600/40 bg-red-500/5", lower: "border-amber-500/40 bg-amber-500/5", keep: "border-emerald-600/30 bg-emerald-500/5", raise: "border-sky-600/30 bg-sky-500/5",
-}
 
 export function OptimizationPage() {
   const run = useActiveRun()
@@ -142,11 +138,20 @@ function Optimization({ run }: { run: Run }) {
               <UtilizationBands rows={CONDITION_KEYS.map(k => ({ key: k, name: CONDITIONS[k].name, u: a.rows.find(r => r.key === k)?.u ?? null }))} goals={s.goals} />
             </Section>
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {s.goals.map(g => <li key={g.key} className={cn("space-y-2 rounded-xl border px-5 py-5", GOAL_TONE[g.goal])}>
-                <p className="text-base font-semibold">{g.name}</p>
-                <p className="text-sm font-medium">{GOAL_LABEL[g.goal]}</p>
-                <p className="text-sm leading-relaxed text-muted-foreground">{g.text}</p>
-              </li>)}
+              {/* Kolor karty = kolor pasma z wykresu powyżej. */}
+              {s.goals.map(g => {
+                const band = bandOf(g.u), color = BANDS[band].color
+                const mix = (percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`
+                return <li key={g.key} className="space-y-2 rounded-xl border border-l-4 px-5 py-5"
+                  style={{ borderColor: mix(45), borderLeftColor: color, background: mix(9) }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-base font-semibold">{g.name}</p>
+                    <span className="flex items-center gap-2"><span className="text-base font-semibold tabular-nums">{fmt(g.u)}%</span><BandPill band={band} short /></span>
+                  </div>
+                  <p className="text-sm font-medium">{GOAL_LABEL[g.goal]}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{g.text}</p>
+                </li>
+              })}
             </ul>
           </> : <p className="text-sm text-muted-foreground">Cele wymagają pełnych wyników pięciu warunków.</p>}
           {steps.length > 0 && <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-6 py-6 md:px-8">
