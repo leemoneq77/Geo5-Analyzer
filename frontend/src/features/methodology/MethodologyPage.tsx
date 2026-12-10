@@ -4,15 +4,15 @@ import { PageTabs } from "@/components/common/PageTabs"
 import { Sym } from "@/components/common/source"
 import { BandPill } from "@/components/common/status"
 import { InfoTip } from "@/components/common/visuals"
-import { RULE_INFO } from "@/features/assessment/ruleInfo"
+import { RULE_INFO, ruleNote, withNote } from "@/features/assessment/ruleInfo"
 import { InfluenceMatrix } from "@/components/charts/charts"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { evaluateRules } from "@/domain/assessment/analysis"
+import { analyze, evaluateRules } from "@/domain/assessment/analysis"
 import { BANDS, CONDITIONS, type Band } from "@/domain/assessment/conditions"
 import { emptyRun } from "@/domain/report/parser"
 import { CONDITION_KEYS } from "@/domain/types"
-import { useSubTab } from "@/state/store"
+import { useActiveRun, useSubTab } from "@/state/store"
 
 const TOC = [
   ["zasady", "Zasady pracy programu"],
@@ -38,6 +38,10 @@ const rules = evaluateRules(emptyRun("metodyka", "manual"))
 
 export function MethodologyPage() {
   const [tab, setTab] = useSubTab(TOC.map(([id]) => id), "zasady")
+  // Dopiski „W tym raporcie” w dymkach reguł: z aktywnego raportu (bez raportu dymki są ogólne).
+  const run = useActiveRun()
+  const live = run ? { rules: evaluateRules(run), rows: analyze(run).rows } : null
+  const tip = (id: string) => RULE_INFO[id] && <InfoTip>{withNote(RULE_INFO[id], live ? ruleNote(live.rules.find(x => x.id === id), live.rows).general : null)}</InfoTip>
   return (
     <div className="space-y-10">
       <PageHeader eyebrow="Wiedza" title="Warunki i metodyka"
@@ -85,7 +89,7 @@ export function MethodologyPage() {
         <Table>
           <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Nazwa</TableHead><TableHead>Kiedy działa</TableHead><TableHead>Co oznacza</TableHead></TableRow></TableHeader>
           <TableBody>{rules.filter(r => r.id.startsWith("R")).map(r => <TableRow key={r.id}>
-            <TableCell className="font-mono font-semibold">{r.id}</TableCell><TableCell className="whitespace-normal font-medium"><span className="flex items-center justify-between gap-3"><span>{r.title}</span>{RULE_INFO[r.id] && <InfoTip>{RULE_INFO[r.id]}</InfoTip>}</span></TableCell>
+            <TableCell className="font-mono font-semibold">{r.id}</TableCell><TableCell className="whitespace-normal font-medium"><span className="flex items-center justify-between gap-3"><span>{r.title}</span>{tip(r.id)}</span></TableCell>
             <TableCell className="whitespace-normal">{r.condition}</TableCell><TableCell className="whitespace-normal text-muted-foreground">{r.action}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
@@ -95,7 +99,7 @@ export function MethodologyPage() {
         <Table>
           <TableHeader><TableRow><TableHead className="w-16">Reguła</TableHead><TableHead>Zmiana</TableHead><TableHead>Kiedy działa</TableHead><TableHead>Uzasadnienie i źródło</TableHead></TableRow></TableHeader>
           <TableBody>{rules.filter(r => r.id.startsWith("A")).map(r => <TableRow key={r.id}>
-            <TableCell className="font-mono font-semibold">{r.id}</TableCell><TableCell className="whitespace-normal font-medium"><span className="flex items-center justify-between gap-3"><span>{r.title}</span>{RULE_INFO[r.id] && <InfoTip>{RULE_INFO[r.id]}</InfoTip>}</span></TableCell>
+            <TableCell className="font-mono font-semibold">{r.id}</TableCell><TableCell className="whitespace-normal font-medium"><span className="flex items-center justify-between gap-3"><span>{r.title}</span>{tip(r.id)}</span></TableCell>
             <TableCell className="whitespace-normal">{r.condition}</TableCell>
             <TableCell className="whitespace-normal text-muted-foreground">{r.because && r.because[0].toLocaleUpperCase("pl") + r.because.slice(1)}{r.source && <><br /><span className="text-xs">Źródło: {r.source}</span></>}</TableCell>
           </TableRow>)}</TableBody>

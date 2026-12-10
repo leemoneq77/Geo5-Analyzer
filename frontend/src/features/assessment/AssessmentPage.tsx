@@ -21,20 +21,20 @@ import { FailedSections } from "@/features/optimization/components/RepairAdvice"
 import { useActiveRun, useSubTab } from "@/state/store"
 import { cn } from "@/lib/utils"
 import { ConditionWalkthrough, STATUS_ICON } from "./components/ConditionWalkthrough"
-import { RULE_INFO } from "./ruleInfo"
+import { RULE_INFO, ruleNote, withNote } from "./ruleInfo"
 import { UtilizationBands } from "./components/UtilizationBands"
 
 const SEVERITY: Record<RuleResult["severity"], string> = {
   critical: "border-red-600/40 bg-red-500/5", warning: "border-amber-500/40 bg-amber-500/5", info: "bg-card", success: "border-emerald-600/30 bg-emerald-500/5",
 }
 
-function RulesList({ rules }: { rules: RuleResult[] }) {
+function RulesList({ rules, rows }: { rules: RuleResult[]; rows: ConditionRow[] }) {
   const active = rules.filter(r => r.active && r.id.startsWith("R"))
   return (
     <ul className="grid gap-4 md:grid-cols-2">
       {active.map(r => (
         <li key={r.id} className={cn("space-y-2 rounded-xl border p-5 text-sm leading-relaxed", SEVERITY[r.severity])}>
-          <p className="flex items-center gap-2 text-base font-semibold"><Badge variant="outline" className="font-mono">{r.id}</Badge>{r.title}{RULE_INFO[r.id] && <InfoTip>{RULE_INFO[r.id]}</InfoTip>}</p>
+          <p className="flex items-center gap-2 text-base font-semibold"><Badge variant="outline" className="font-mono">{r.id}</Badge>{r.title}{RULE_INFO[r.id] && <InfoTip>{withNote(RULE_INFO[r.id], ruleNote(r, rows).specific)}</InfoTip>}</p>
           <p className="text-muted-foreground">Gdy: {r.condition}. {r.action[0].toLocaleUpperCase("pl") + r.action.slice(1)}.</p>
           {r.detail && <p className="font-medium tabular-nums">{r.detail}</p>}
         </li>
@@ -183,7 +183,7 @@ function Assessment({ run }: { run: Run }) {
           <TabIntro title="Reguły oceny, które dotyczą tego raportu">
             Reguły R1–R10 z wytycznych projektu, uruchomione przez wyniki tego raportu. Pełną listę z warunkami uruchomienia znajdziesz w „Warunki i metodyka”.
           </TabIntro>
-          <RulesList rules={rules} />
+          <RulesList rules={rules} rows={a.rows} />
         </>}
       </PageTabs>
 

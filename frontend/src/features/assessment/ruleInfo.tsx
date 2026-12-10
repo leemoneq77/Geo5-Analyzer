@@ -1,4 +1,7 @@
 import type { ReactNode } from "react"
+import { fmt, type ConditionRow, type RuleResult } from "@/domain/assessment/analysis"
+import { TARGET_MIN } from "@/domain/assessment/conditions"
+import type { ConditionKey } from "@/domain/types"
 
 /** Objaśnienia reguł R1–R10 do dymków ⓘ: co oznaczają, jakie mają skutki i co z nimi zrobić. */
 const rule = (what: ReactNode, effect: ReactNode, todo: ReactNode) => (
@@ -86,3 +89,35 @@ export const RULE_INFO: Record<string, ReactNode> = {
     "Przelicz w kopii cieńszy trzon jako próbę oszczędności. Sprawdź zginanie, ścinanie, zbrojenie, obrót i przesuw.",
   ),
 }
+
+/** Warunek, na którym opiera się reguła doboru zmian. */
+const A_CONDITION: Record<string, ConditionKey> = { A1: "przesuw", A2: "nosnosc", A3: "trzon", A4: "statecznosc", A5: "trzon" }
+
+const lines = (rows: ConditionRow[], text: (r: ConditionRow) => string) =>
+  rows.map(r => <span key={r.key} className="block">• {r.name} {fmt(r.u)}%: {text(r)}</span>)
+
+/**
+ * Dopisek zależny od wczytanego raportu. `specific` to liczby, których nie ma na karcie reguły
+ * (np. o ile p.p. przekroczono 100%); `general` to pełne podsumowanie „zadziałała / nie zadziałała”
+ * dla stron, które pokazują reguły niezależnie od tego, czy się uruchomiły.
+ */
+export function ruleNote(rule: RuleResult | undefined, rows: ConditionRow[]): { specific: ReactNode | null; general: ReactNode | null } {
+  if (!rule) return { specific: null, general: null }
+  const band = (b: ConditionRow["band"]) => rows.filter(r => r.band === b)
+  let specific: ReactNode | null = null
+  const a = A_CONDITION[rule.id] && rows.find(r => r.key === A_CONDITION[rule.id])
+  if (rule.active) {
+    if (rule.id === "R1") specific = lines(band("fail"), r => `przekroczenie o ${fmt(r.u - 100)} p.p.`)
+    else if (rule.id === "R2") specific = lines(band("near"), r => `zapas do 100%: ${fmt(100 - r.u)} p.p.`)
+    else if (rule.id === "R3") specific = lines(band("strong"), r => `nieużywane ${fmt(100 - r.u)} p.p. nośności, do zakresu docelowego brakuje ${fmt(TARGET_MIN - r.u)} p.p.`)
+    else if (rule.id === "R4") specific = lines(band("moderate"), r => `do zakresu docelowego brakuje ${fmt(TARGET_MIN - r.u)} p.p.`)
+  }
+  if (a) specific = <span className="block">• {a.name} {fmt(a.u)}%</span>
+  const general = rule.active
+    ? <>Zadziałała{rule.detail ? <>: {rule.detail}</> : null}.{specific && <><br />{specific}</>}</>
+    : <>Nie zadziałała (warunek: {rule.condition}).{specific && <><br />{specific}</>}</>
+  return { specific, general }
+}
+
+/** Opis reguły z opcjonalnym dopiskiem „W tym raporcie”. */
+export const withNote = (base: ReactNode, note: ReactNode | null) => note ? <>{base}<br /><br /><b>W tym raporcie:</b><br />{note}</> : base
