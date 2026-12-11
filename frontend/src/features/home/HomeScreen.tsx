@@ -8,6 +8,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AppLogo } from "@/components/common/AppLogo"
+import Topography from "@/components/Topography"
 import { EASE_OUT } from "@/components/common/motion"
 import { centerOf, switchTheme } from "@/app/themeTransition"
 import { APP_VERSION, backend, isDesktop, MOD_KEY, type RecentProject } from "@/platform"
@@ -159,9 +160,17 @@ export function HomeScreen() {
   const total = items?.length ?? 0
 
   return (
-    <div className="flex min-h-[calc(100svh-var(--titlebar-height))]">
+    <div className="relative isolate flex min-h-[calc(100svh-var(--titlebar-height))]">
+      {/* Tło: animowane warstwice terenu (React Bits „Topography”), wygaszone u góry pod nagłówkiem. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-(--titlebar-height) bottom-0 -z-10">
+        <Topography color={theme === "dark" ? "#38bdf8" : "#0284c7"} lightMode={theme === "light"} opacity={theme === "dark" ? 0.75 : 0.55}
+          lineCount={24} speed={0.18} glow={theme === "dark" ? 0.6 : 0.3} clickEffect="pulse" />
+        {/* Gradient zamiast maski CSS — maska na płótnie WebGL bywa pomijana przy składaniu warstw. */}
+        <div className="absolute inset-x-0 top-0 h-[48%] bg-gradient-to-b from-background via-background/80 to-transparent" />
+      </div>
+
       {/* Lewa kolumna: znak, główne działania i krótki opis pracy. */}
-      <aside className="sticky top-(--titlebar-height) hidden h-[calc(100svh-var(--titlebar-height))] w-[300px] shrink-0 flex-col border-r bg-sidebar px-6 py-8 lg:flex xl:w-[340px] xl:px-8">
+      <aside className="sticky top-(--titlebar-height) hidden h-[calc(100svh-var(--titlebar-height))] w-[300px] shrink-0 flex-col border-r bg-sidebar/80 px-6 py-8 backdrop-blur-xl lg:flex xl:w-[340px] xl:px-8">
         <motion.div {...fade} className="flex items-center gap-3">
           <AppLogo className="size-10" draw />
           <div className="min-w-0">

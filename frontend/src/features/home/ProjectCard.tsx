@@ -116,7 +116,7 @@ export function ProjectCard({ project, actions, index }: { project: RecentProjec
           <motion.div role="button" tabIndex={0} whileHover={{ y: -3 }} whileTap={{ scale: 0.99 }} transition={{ type: "spring", stiffness: 420, damping: 32 }}
             onClick={e => { if (!(e.target as HTMLElement).closest("[data-no-open], button, [role=menuitem]")) (project.missing ? actions.locate ?? actions.forget : actions.open)() }}
             onKeyDown={e => { if (e.key === "Enter" && e.currentTarget === e.target) actions.open() }}
-            className={cn("group relative flex h-full cursor-pointer flex-col rounded-xl border bg-card p-5 text-card-foreground shadow-xs outline-none transition-[border-color,box-shadow] duration-200",
+            className={cn("group relative flex h-full cursor-pointer flex-col rounded-xl border bg-card/80 p-5 backdrop-blur-md text-card-foreground shadow-xs outline-none transition-[border-color,box-shadow] duration-200",
               "hover:border-foreground/15 hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]",
               project.missing && "opacity-70")}>
             <div className="flex items-start gap-3">
