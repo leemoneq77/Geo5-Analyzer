@@ -8,9 +8,8 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { __APP_VERSION__: JSON.stringify(version) },
-  // Tauri: stały port i brak czyszczenia ekranu terminala (widać logi Rusta).
+  // Tauri (port 1420 w src-tauri/tauri.conf.json): bez czyszczenia terminala — widać logi Rusta.
   clearScreen: false,
-  server: { port: 5173, strictPort: true },
   resolve: { alias: { "@": `${import.meta.dirname}/src` } },
   build: { chunkSizeWarningLimit: 2000 },
 })
