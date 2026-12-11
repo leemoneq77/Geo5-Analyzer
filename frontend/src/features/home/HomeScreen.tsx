@@ -163,8 +163,8 @@ export function HomeScreen() {
     <div className="relative isolate flex min-h-[calc(100svh-var(--titlebar-height))]">
       {/* Tło: animowane warstwice terenu (React Bits „Topography”), wygaszone u góry pod nagłówkiem. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-(--titlebar-height) bottom-0 -z-10">
-        <Topography color={theme === "dark" ? "#38bdf8" : "#0284c7"} lightMode={theme === "light"} opacity={theme === "dark" ? 0.75 : 0.55}
-          lineCount={24} speed={0.18} glow={theme === "dark" ? 0.6 : 0.3} clickEffect="pulse" />
+        <Topography color={theme === "dark" ? "#38bdf8" : "#0284c7"} lightMode={theme === "light"} opacity={theme === "dark" ? 0.28 : 0.22}
+          lineCount={24} speed={0.14} glow={theme === "dark" ? 0.25 : 0.1} brightness={0.8} clickEffect="pulse" />
         {/* Gradient zamiast maski CSS — maska na płótnie WebGL bywa pomijana przy składaniu warstw. */}
         <div className="absolute inset-x-0 top-0 h-[48%] bg-gradient-to-b from-background via-background/80 to-transparent" />
       </div>
