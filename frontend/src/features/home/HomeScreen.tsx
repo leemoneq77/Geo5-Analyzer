@@ -42,10 +42,7 @@ function useRecent() {
 function EmptyState({ onCreate, onOpen }: { onCreate: () => void; onOpen: () => void }) {
   return (
     <motion.div {...fade} className="mx-auto flex max-w-md flex-col items-center py-20 text-center">
-      <div className="relative">
-        <motion.div className="absolute -inset-10 rounded-full bg-sky-500/10 blur-2xl" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.2, ease: EASE_OUT }} />
-        <AppLogo draw className="relative size-20" />
-      </div>
+      <AppLogo draw className="size-20" />
       <h2 className="mt-8 text-2xl font-semibold tracking-tight">Zacznij pierwszy projekt</h2>
       <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
         Projekt to jedna ściana kątowa: raporty GEO5 z kolejnych przeliczeń, ocena pięciu warunków i plan zmian.
